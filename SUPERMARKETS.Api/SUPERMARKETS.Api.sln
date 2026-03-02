@@ -1,0 +1,39 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.12.35521.163 d17.12
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SUPERMARKETS.Api", "SUPERMARKETS.Api.csproj", "{E3968F00-F1D6-45DC-901D-F88BE01B34F6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SUPERMARKETS.Core", "..\SUPERMARKETS.Core\SUPERMARKETS.Core.csproj", "{041A0053-CC0D-4EC6-9C34-A2D370E8BB33}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SUPERMARKETS.Infrastructure", "..\SUPERMARKETS.Infrastructure\SUPERMARKETS.Infrastructure.csproj", "{0E0D3DA8-703D-428D-8512-DDA4C4E21CEB}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{C3CE30C3-2D08-4A1C-AF70-843CEF290761}"
+	ProjectSection(SolutionItems) = preProject
+		.gitignore = .gitignore
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{E3968F00-F1D6-45DC-901D-F88BE01B34F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E3968F00-F1D6-45DC-901D-F88BE01B34F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E3968F00-F1D6-45DC-901D-F88BE01B34F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E3968F00-F1D6-45DC-901D-F88BE01B34F6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{041A0053-CC0D-4EC6-9C34-A2D370E8BB33}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{041A0053-CC0D-4EC6-9C34-A2D370E8BB33}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{041A0053-CC0D-4EC6-9C34-A2D370E8BB33}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{041A0053-CC0D-4EC6-9C34-A2D370E8BB33}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0E0D3DA8-703D-428D-8512-DDA4C4E21CEB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0E0D3DA8-703D-428D-8512-DDA4C4E21CEB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0E0D3DA8-703D-428D-8512-DDA4C4E21CEB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0E0D3DA8-703D-428D-8512-DDA4C4E21CEB}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

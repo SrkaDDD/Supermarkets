@@ -1,0 +1,6 @@
+@SUPERMARKETS.Api_HostAddress = http://localhost:5229
+
+GET {{SUPERMARKETS.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
