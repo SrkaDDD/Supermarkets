@@ -1,0 +1,191 @@
+@model List<SUPERMARKETS.Admin.Models.Dto.FamilyCartItemDto>
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Zajednička korpa";
+    var family = ViewBag.Family as SUPERMARKETS.Admin.Models.Dto.FamilyDto;
+}
+
+<div class="container-xl py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <div class="section-title">🛒 Zajednička korpa</div>
+            <div class="section-subtitle">@family?.Name · @Model.Count stavki</div>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn consumer-btn-outline" style="width:auto;padding:8px 14px;font-size:0.85rem"
+                    onclick="clearMine()">
+                Obriši moje
+            </button>
+            <button class="btn consumer-btn-primary" style="width:auto;padding:8px 14px;font-size:0.85rem"
+                    onclick="optimizeCart()">
+                📊 Optimizuj
+            </button>
+        </div>
+    </div>
+
+    <!-- Add product to cart -->
+    <div class="consumer-form-card mb-3">
+        <div class="position-relative">
+            <input type="text" id="cartSearch" class="form-control consumer-input"
+                   placeholder="Dodaj proizvod u zajedničku korpu…" autocomplete="off" />
+            <div id="cartDropdown"
+                 style="display:none;position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);z-index:200;max-height:200px;overflow-y:auto;box-shadow:var(--shadow-lg)">
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart items grouped by member -->
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5 text-muted">
+            <div style="font-size:3rem">🛒</div>
+            <h5 class="mt-3">Korpa je prazna</h5>
+            <p class="small">Dodaj proizvode gore</p>
+        </div>
+    }
+    else
+    {
+        var myItems = Model.Where(x => x.IsMyItem).ToList();
+        var othersItems = Model.Where(x => !x.IsMyItem).ToList();
+
+        if (myItems.Any())
+        {
+            <h6 class="fw-700 mb-2">Moje stavke</h6>
+            @foreach (var item in myItems)
+            {
+                <div class="fridge-item" id="cart-@item.Id">
+                    <img src="@item.PhotoUrl" style="width:40px;height:40px;object-fit:contain;border-radius:6px"
+                         onerror="this.src='/img/no-product.png'" />
+                    <div class="flex-grow-1">
+                        <div class="fw-600 small">@item.ProductName</div>
+                        @if (item.UnitPrice.HasValue)
+                        {
+                            <div class="text-primary-red" style="font-size:0.75rem">@item.UnitPrice.Value.ToString("0.00") €/kom</div>
+                        }
+                    </div>
+                    <div class="qty-control">
+                        <button class="qty-btn" onclick="changeCartQty(@item.Id, @item.Quantity - 1)">−</button>
+                        <span class="qty-value" id="cqty-@item.Id">@item.Quantity</span>
+                        <button class="qty-btn" onclick="changeCartQty(@item.Id, @item.Quantity + 1)">+</button>
+                    </div>
+                    <button class="btn btn-sm text-danger p-1 ms-1" onclick="removeCartItem(@item.Id)">✕</button>
+                </div>
+            }
+        }
+
+        if (othersItems.Any())
+        {
+            <h6 class="fw-700 mb-2 mt-3">Stavke ukućana</h6>
+            @foreach (var item in othersItems)
+            {
+                <div class="fridge-item" style="opacity:0.8">
+                    <img src="@item.PhotoUrl" style="width:40px;height:40px;object-fit:contain;border-radius:6px"
+                         onerror="this.src='/img/no-product.png'" />
+                    <div class="flex-grow-1">
+                        <div class="fw-600 small">@item.ProductName</div>
+                        <div class="text-muted" style="font-size:0.72rem">@item.AddedByName · @item.Quantity kom</div>
+                    </div>
+                </div>
+            }
+        }
+    }
+
+    <!-- Optimize result -->
+    <div id="cartOptimizeResult" class="mt-4" style="display:none"></div>
+</div>
+
+@section Scripts {
+<script>
+let cartSearchTimer = null;
+document.getElementById('cartSearch').addEventListener('input', function () {
+    clearTimeout(cartSearchTimer);
+    const q = this.value.trim();
+    if (q.length < 2) { document.getElementById('cartDropdown').style.display = 'none'; return; }
+    cartSearchTimer = setTimeout(() => doCartSearch(q), 250);
+});
+
+async function doCartSearch(q) {
+    const resp = await fetch(`/Fridge/Search?q=${encodeURIComponent(q)}`);
+    const items = await resp.json();
+    const dd = document.getElementById('cartDropdown');
+    dd.innerHTML = '';
+    items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'p-2 px-3 d-flex justify-content-between';
+        div.style.cssText = 'cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:0.875rem';
+        div.innerHTML = `<span>${item.displayName}</span><span class="text-primary-red">${item.lowestPrice ? item.lowestPrice.toFixed(2)+'€' : ''}</span>`;
+        div.addEventListener('click', () => {
+            addToCart(item.id, item.displayName);
+            document.getElementById('cartSearch').value = '';
+            dd.style.display = 'none';
+        });
+        div.addEventListener('mouseenter', () => div.style.background = '#f8f9fa');
+        div.addEventListener('mouseleave', () => div.style.background = '');
+        dd.appendChild(div);
+    });
+    dd.style.display = items.length ? 'block' : 'none';
+}
+
+async function addToCart(productId, name) {
+    const resp = await fetch('/Family/CartAdd', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `productId=${productId}&quantity=1`
+    });
+    if (resp.ok) { showToast(`${name} dodano ✓`); location.reload(); }
+    else showToast('Greška', 'error');
+}
+
+async function removeCartItem(id) {
+    const resp = await fetch(`/Family/CartRemove/${id}`, { method: 'DELETE' });
+    if (resp.ok) { document.getElementById(`cart-${id}`)?.remove(); showToast('Uklonjeno'); }
+}
+
+async function changeCartQty(id, qty) {
+    if (qty < 1) { removeCartItem(id); return; }
+    const resp = await fetch(`/Family/CartQty/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `qty=${qty}`
+    });
+    if (resp.ok) { const el = document.getElementById(`cqty-${id}`); if(el) el.textContent = qty; }
+}
+
+async function clearMine() {
+    if (!confirm('Obriši sve tvoje stavke?')) return;
+    const resp = await fetch('/Family/CartClearMine', { method: 'DELETE' });
+    if (resp.ok) location.reload();
+}
+
+async function optimizeCart() {
+    const btn = event.target;
+    btn.disabled = true; btn.textContent = 'Optimizujem…';
+
+    const resp = await fetch('/Family/CartOptimize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ radiusKm: 10 })
+    });
+
+    btn.disabled = false; btn.textContent = '📊 Optimizuj';
+
+    if (!resp.ok) { showToast('Greška', 'error'); return; }
+    const result = await resp.json();
+
+    const area = document.getElementById('cartOptimizeResult');
+    area.style.display = '';
+    // Render cheapest strategy
+    const s = result.cheapestPerProduct;
+    if (!s) return;
+    area.innerHTML = `<h6 class="fw-700 mb-2">📊 Optimizacija korpe — ${s.totalPrice.toFixed(2)} €</h6>` +
+        (s.storeGroups||[]).map(sg => `
+            <div class="consumer-form-card mb-2">
+                <div class="fw-700 mb-2">🏪 ${sg.storeName}</div>
+                <table class="table table-sm mb-0" style="font-size:0.85rem">
+                    ${(sg.items||[]).map(it=>`<tr><td>${it.productName}</td><td class="text-end">${it.quantity}×</td><td class="text-end fw-600">${it.totalPrice.toFixed(2)} €</td></tr>`).join('')}
+                    <tr class="border-top"><td colspan="2" class="fw-700">Ukupno</td><td class="text-end fw-800 text-primary-red">${sg.groupTotal.toFixed(2)} €</td></tr>
+                </table>
+            </div>`).join('');
+}
+</script>
+}

@@ -1,0 +1,51 @@
+@model SUPERMARKETS.Web.Models.Dto.HealthProfileDto
+@{
+    Layout = "_ConsumerLayout";
+    ViewData["Title"] = "Zdravstveni profil";
+}
+
+<div class="container-xl py-4" style="max-width:600px;margin:0 auto">
+    <div class="section-title mb-1">🥗 Zdravstveni profil</div>
+    <div class="section-subtitle mb-4">AI kuvar koristi ove podatke za personalizovane recepte</div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="consumer-alert consumer-alert-success mb-3">@TempData["Success"]</div>
+    }
+
+    <form method="post" asp-action="Health">
+        @Html.AntiForgeryToken()
+        <div class="consumer-form-card">
+            <h6 class="fw-700 mb-3">Dijeta i ishrana</h6>
+
+            @foreach (var (prop, emoji, label) in new[] {
+                ("IsVegetarian", "🥦", "Vegetarijanac"),
+                ("IsVegan", "🌿", "Vegan"),
+                ("IsGlutenFree", "🌾", "Bez glutena"),
+                ("IsLactoseFree", "🥛", "Bez laktoze"),
+                ("HasDiabetes", "💊", "Dijabetes")
+            })
+            {
+                var val = (bool)(Model.GetType().GetProperty(prop)?.GetValue(Model) ?? false);
+                <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <span style="font-size:1.2rem">@emoji</span>
+                        <span class="fw-500">@label</span>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" name="@prop"
+                               @(val ? "checked" : "") style="width:48px;height:24px;cursor:pointer" />
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="mt-3">
+            <button type="submit" class="btn consumer-btn-primary">Sačuvaj profil</button>
+        </div>
+    </form>
+
+    <div class="mt-3 text-center">
+        <a asp-action="Index" class="text-muted small">← Nazad na profil</a>
+    </div>
+</div>

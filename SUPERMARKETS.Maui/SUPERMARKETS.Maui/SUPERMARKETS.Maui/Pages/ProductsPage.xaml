@@ -1,0 +1,455 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:SUPERMARKETS.Maui.Controls"
+             xmlns:converters="clr-namespace:SUPERMARKETS.Maui.Converters"
+             xmlns:cached="clr-namespace:FFImageLoading.Maui;assembly=FFImageLoading.Maui"
+             x:Class="SUPERMARKETS.Maui.Pages.ProductsPage"
+             Title="Proizvodi"
+             BackgroundColor="{DynamicResource AppBackground}">
+    <ContentPage.Resources>
+        <converters:SellerLogoConverter x:Key="SellerLogoConverter"/>
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+
+        <!-- Search bar -->
+        <Grid Grid.Row="0" x:Name="SearchBar" BackgroundColor="{DynamicResource AppSurface}" Padding="12,10">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+
+                <!-- Hamburger -->
+                <Border Grid.Column="0"
+                        BackgroundColor="#CC2030"
+                        StrokeShape="RoundRectangle 10"
+                        WidthRequest="44" HeightRequest="44"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center">
+                    <Label Text="☰" FontSize="22" TextColor="White"
+                           HorizontalOptions="Center" VerticalOptions="Center">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnCategoriesToggle"/>
+                        </Label.GestureRecognizers>
+                    </Label>
+                </Border>
+
+
+                <!-- Search box zaobljen -->
+                <Border Grid.Column="1"
+                        BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 22"
+                        Stroke="Transparent"
+                        HeightRequest="44"
+                        VerticalOptions="Center">
+                    <Grid ColumnDefinitions="*,Auto" Padding="12,0,4,0">
+                        <Entry x:Name="SearchEntry"
+                               Grid.Column="0"
+                               Placeholder="Pretraži proizvode..."
+                               PlaceholderColor="{DynamicResource AppTextHint}"
+                               TextColor="{DynamicResource AppTextPrimary}"
+                               BackgroundColor="Transparent"
+                               VerticalOptions="Center"
+                               ReturnType="Search"
+                               ReturnCommand="{x:Null}"
+                               Completed="OnSearchCompleted"/>
+                        <Button Grid.Column="1" Text="🔍"
+                                BackgroundColor="Transparent"
+                                TextColor="{DynamicResource AppTextSecondary}"
+                                FontSize="18"
+                                WidthRequest="40" HeightRequest="40"
+                                Padding="0"
+                                Clicked="OnSearchClicked"/>
+                    </Grid>
+                </Border>
+
+            </Grid>
+        </Grid>
+
+        <!-- Filter bar / Breadcrumb -->
+        <Grid Grid.Row="1" x:Name="FilterBar" BackgroundColor="{DynamicResource AppSurface}">
+            <!-- Normalni filteri -->
+            <ScrollView x:Name="FilterTabs" Orientation="Horizontal">
+                <HorizontalStackLayout Padding="8,4" Spacing="8">
+                    <Button Text="Sve" x:Name="BtnSve"
+                            BackgroundColor="#E63946" TextColor="White"
+                            CornerRadius="16" HeightRequest="36"
+                            Clicked="OnFilterClicked" CommandParameter="all"/>
+                    <Button Text="Akcije" x:Name="BtnAkcije"
+                            BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                            CornerRadius="16" HeightRequest="36"
+                            Clicked="OnFilterClicked" CommandParameter="discounts"/>
+                    <Border x:Name="DiscountFilterBtn"
+                            BackgroundColor="{DynamicResource AppBorder}"
+                            StrokeShape="RoundRectangle 16"
+                            Stroke="{DynamicResource AppBorder}"
+                            HeightRequest="34"
+                            VerticalOptions="Center"
+                            Padding="12,0">
+                        <Label x:Name="DiscountFilterLabel"
+                               Text="% Popust"
+                               FontSize="13"
+                               TextColor="{DynamicResource AppTextPrimary}"
+                               VerticalOptions="Center">
+                            <Label.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnDiscountFilterTapped"/>
+                            </Label.GestureRecognizers>
+                        </Label>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnDiscountFilterTapped"/>
+                        </Border.GestureRecognizers>
+                    </Border>
+                </HorizontalStackLayout>
+            </ScrollView>
+
+            <!-- Breadcrumb -->
+            <Grid x:Name="BreadcrumbBar" IsVisible="False" ColumnDefinitions="*,Auto" Padding="8,4">
+                <ScrollView Grid.Column="0" Orientation="Horizontal"
+                            HorizontalScrollBarVisibility="Never">
+                    <HorizontalStackLayout x:Name="BreadcrumbItems"
+                                           Spacing="0" VerticalOptions="Center"/>
+                </ScrollView>
+                <Button Grid.Column="1" Text="✕"
+                        FontSize="12" BackgroundColor="Transparent"
+                        TextColor="{DynamicResource AppTextHint}" WidthRequest="36" HeightRequest="40"
+                        Clicked="OnClearCategory"/>
+            </Grid>
+        </Grid>
+
+        <!-- Toggle strelica -->
+        <Grid x:Name="FilterToggleRow" Grid.Row="2" BackgroundColor="{DynamicResource AppSurface}" HeightRequest="24" ZIndex="49">
+            <Label x:Name="FilterToggleArrow"
+                   Text="▲"
+                   FontSize="16"
+                   TextColor="#E63946"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnFilterToggleTapped"/>
+                </Label.GestureRecognizers>
+            </Label>
+        </Grid>
+
+        <!-- Products list -->
+        <RefreshView Grid.Row="3" x:Name="RefreshView" Refreshing="OnRefreshing">
+            <CollectionView x:Name="ProductsCollection"
+                            RemainingItemsThreshold="4"
+                            RemainingItemsThresholdReached="OnLoadMore"
+                            Scrolled="OnCollectionScrolled">
+                <CollectionView.Header>
+                    <Border x:Name="FavBanner" IsVisible="False"
+                            BackgroundColor="{DynamicResource AppSurface}"
+                            Stroke="{DynamicResource AppBorder}"
+                            StrokeShape="RoundRectangle 12"
+                            StrokeThickness="1"
+                            Margin="4,4,4,0"
+                            Padding="12,10">
+                        <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                                <Label Grid.Column="0" Text="🧡 Moji omiljeni"
+                                       FontSize="13" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"
+                                       VerticalOptions="Center"/>
+                                <Label Grid.Column="1" Text="Vidi sve →"
+                                       FontSize="12"
+                                       TextColor="#E63946"
+                                       VerticalOptions="Center">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnFavBannerViewAllTapped"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
+                            </Grid>
+                            <ScrollView Grid.Row="1" Orientation="Horizontal"
+                                        HorizontalScrollBarVisibility="Never">
+                                <HorizontalStackLayout x:Name="FavBannerItems" Spacing="10"/>
+                            </ScrollView>
+                        </Grid>
+                    </Border>
+                </CollectionView.Header>
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical" Span="2"
+                                     HorizontalItemSpacing="0" VerticalItemSpacing="0"/>
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border BackgroundColor="{DynamicResource AppSurface}"
+                                StrokeShape="RoundRectangle 12"
+                                Stroke="{DynamicResource AppBorder}"
+                                StrokeThickness="1"
+                                Margin="4" Padding="8">
+                            <Grid RowDefinitions="110,40,28,76,72">
+
+                                <!-- Age gate overlay -->
+                                <Grid Grid.Row="0" Grid.RowSpan="5"
+                                      ZIndex="99"
+                                      IsVisible="{Binding IsBlocked}">
+                                    <BoxView BackgroundColor="{DynamicResource AppSurface}"
+                                             Opacity="0.85" CornerRadius="12"/>
+                                    <VerticalStackLayout HorizontalOptions="Center"
+                                                         VerticalOptions="Center"
+                                                         Spacing="4">
+                                        <Label Text="🔞" FontSize="28"
+                                               HorizontalOptions="Center"/>
+                                        <Label Text="Samo za punoljetne"
+                                               FontSize="11" FontAttributes="Bold"
+                                               TextColor="{DynamicResource AppTextPrimary}"
+                                               HorizontalOptions="Center"
+                                               HorizontalTextAlignment="Center"/>
+                                        <Label Text="Upiši datum rođenja u profilu"
+                                               FontSize="10"
+                                               TextColor="{DynamicResource AppTextHint}"
+                                               HorizontalOptions="Center"
+                                               HorizontalTextAlignment="Center"/>
+                                    </VerticalStackLayout>
+                                </Grid>
+
+                                <!-- Slika + discount badge -->
+                                <Grid Grid.Row="0">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer CommandParameter="{Binding .}"
+                                                              Tapped="OnProductCardTapped"/>
+                                    </Grid.GestureRecognizers>
+                                    <cached:CachedImage Aspect="AspectFit" HeightRequest="110"
+                                                        LoadingPlaceholder="placeholder.png"
+                                                        ErrorPlaceholder="placeholder.png"
+                                                        CacheDuration="7"
+                                                        DownsampleWidth="220"
+                                                        FadeAnimationEnabled="False"
+                                                        InputTransparent="True"
+                                                        Source="{Binding Id, Converter={StaticResource PhotoUrlConverter}}"/>
+
+                                    <!-- Discount badge -->
+                                    <Border BackgroundColor="#E63946"
+                                            StrokeShape="RoundRectangle 6"
+                                            Padding="5,3"
+                                            HorizontalOptions="Start"
+                                            VerticalOptions="Start"
+                                            Margin="2"
+                                            IsVisible="{Binding HasDiscount}">
+                                        <Label FontSize="11" FontAttributes="Bold" TextColor="White">
+                                            <Label.Text>
+                                                <MultiBinding StringFormat="-{0}%">
+                                                    <Binding Path="DiscountPercent"/>
+                                                </MultiBinding>
+                                            </Label.Text>
+                                        </Label>
+                                    </Border>
+
+                                    <!-- Favorite heart -->
+                                    <Label Text="{Binding FavoriteIcon}"
+                                           FontSize="22"
+                                           HorizontalOptions="End"
+                                           VerticalOptions="Start"
+                                           Margin="4,4,4,0">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer CommandParameter="{Binding .}"
+                                                                  Tapped="OnFavoriteTapped"/>
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                </Grid>
+
+                                <!-- Naziv -->
+                                <Label Grid.Row="1" Text="{Binding Name}"
+                                       FontSize="11"
+                                       TextColor="{DynamicResource AppTextPrimary}"
+                                       MaxLines="2" LineBreakMode="TailTruncation"
+                                       Margin="0,4,0,0">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer CommandParameter="{Binding .}"
+                                                              Tapped="OnProductCardTapped"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
+
+                                <!-- Cijena po kg/l i po komadu -->
+                                <HorizontalStackLayout Grid.Row="2" Spacing="4" Margin="0,3,0,0">
+                                    <Border BackgroundColor="{DynamicResource AppBackground}"
+                                            StrokeShape="RoundRectangle 5"
+                                            Padding="5,3"
+                                            IsVisible="{Binding PricePerUnit, Converter={StaticResource StringNotEmptyConverter}}">
+                                        <Label Text="{Binding PricePerUnit}"
+                                               FontSize="11" FontAttributes="Bold"
+                                               TextColor="{DynamicResource AppTextSecondary}"/>
+                                    </Border>
+                                    <Border BackgroundColor="{DynamicResource AppBackground}"
+                                            StrokeShape="RoundRectangle 5"
+                                            Padding="5,3"
+                                            IsVisible="{Binding PricePerPiece, Converter={StaticResource StringNotEmptyConverter}}">
+                                        <Label Text="{Binding PricePerPiece}"
+                                               FontSize="11" FontAttributes="Bold"
+                                               TextColor="{DynamicResource AppTextSecondary}"/>
+                                    </Border>
+                                </HorizontalStackLayout>
+
+                                <!-- Cijene po prodavnicama — fiksni redovi umjesto BindableLayout -->
+                                <Grid Grid.Row="3" RowDefinitions="Auto,Auto,Auto" RowSpacing="2" Margin="0,3,0,0">
+
+                                    <!-- Red 1 -->
+                                    <Grid Grid.Row="0" ColumnDefinitions="22,Auto,*,Auto" ColumnSpacing="4"
+                                          IsVisible="{Binding HasPrice1}">
+                                        <Image Grid.Column="0" WidthRequest="22" HeightRequest="22" Aspect="AspectFit"
+                                               Source="{Binding Price1.SellerId, Converter={StaticResource SellerLogoConverter}}"/>
+                                        <Label Grid.Column="1"
+                                               Text="{Binding Price1.Price, StringFormat='{0:F2} €'}"
+                                               FontSize="12" FontAttributes="Bold"
+                                               TextColor="#E63946" VerticalOptions="Center"/>
+                                        <Label Grid.Column="3"
+                                               Text="{Binding Price1.RegularPrice, StringFormat='{0:F2} €'}"
+                                               FontSize="9" TextColor="{DynamicResource AppTextHint}"
+                                               TextDecorations="Strikethrough"
+                                               IsVisible="{Binding Price1HasDiscount}"
+                                               VerticalOptions="Center" HorizontalOptions="End"/>
+                                    </Grid>
+
+                                    <!-- Red 2 -->
+                                    <Grid Grid.Row="1" ColumnDefinitions="22,Auto,*,Auto" ColumnSpacing="4"
+                                          IsVisible="{Binding HasPrice2}">
+                                        <Image Grid.Column="0" WidthRequest="22" HeightRequest="22" Aspect="AspectFit"
+                                               Source="{Binding Price2.SellerId, Converter={StaticResource SellerLogoConverter}}"/>
+                                        <Label Grid.Column="1"
+                                               Text="{Binding Price2.Price, StringFormat='{0:F2} €'}"
+                                               FontSize="12" FontAttributes="Bold"
+                                               TextColor="#E63946" VerticalOptions="Center"/>
+                                        <Label Grid.Column="3"
+                                               Text="{Binding Price2.RegularPrice, StringFormat='{0:F2} €'}"
+                                               FontSize="9" TextColor="{DynamicResource AppTextHint}"
+                                               TextDecorations="Strikethrough"
+                                               IsVisible="{Binding Price2HasDiscount}"
+                                               VerticalOptions="Center" HorizontalOptions="End"/>
+                                    </Grid>
+
+                                    <!-- Red 3 -->
+                                    <Grid Grid.Row="2" ColumnDefinitions="22,Auto,*,Auto" ColumnSpacing="4"
+                                          IsVisible="{Binding HasPrice3}">
+                                        <Image Grid.Column="0" WidthRequest="22" HeightRequest="22" Aspect="AspectFit"
+                                               Source="{Binding Price3.SellerId, Converter={StaticResource SellerLogoConverter}}"/>
+                                        <Label Grid.Column="1"
+                                               Text="{Binding Price3.Price, StringFormat='{0:F2} €'}"
+                                               FontSize="12" FontAttributes="Bold"
+                                               TextColor="#E63946" VerticalOptions="Center"/>
+                                        <Label Grid.Column="3"
+                                               Text="{Binding Price3.RegularPrice, StringFormat='{0:F2} €'}"
+                                               FontSize="9" TextColor="{DynamicResource AppTextHint}"
+                                               TextDecorations="Strikethrough"
+                                               IsVisible="{Binding Price3HasDiscount}"
+                                               VerticalOptions="Center" HorizontalOptions="End"/>
+                                    </Grid>
+
+                                </Grid>
+
+                                <!-- +/- dugmad -->
+                                <Grid Grid.Row="4" RowDefinitions="32,Auto"
+                                      Margin="0,4,0,0" RowSpacing="4">
+
+                                    <!-- Red 1: postojeći +/- -->
+                                    <Grid Grid.Row="0" ColumnDefinitions="32,*,32">
+                                        <Button Grid.Column="0" Text="-"
+                                                FontSize="16" FontAttributes="Bold"
+                                                BackgroundColor="{DynamicResource AppBorder}"
+                                                TextColor="{DynamicResource AppTextPrimary}"
+                                                CornerRadius="8" Padding="0"
+                                                CommandParameter="{Binding .}"
+                                                Clicked="OnRemoveOneClicked"/>
+                                        <Label Grid.Column="1" Text="{Binding CartQuantityDisplay}"
+                                               FontSize="14" FontAttributes="Bold"
+                                               HorizontalOptions="Center" VerticalOptions="Center"
+                                               TextColor="{DynamicResource AppTextPrimary}"/>
+                                        <Button Grid.Column="2" Text="+"
+                                                FontSize="16" FontAttributes="Bold"
+                                                BackgroundColor="#E63946" TextColor="White"
+                                                CornerRadius="8" Padding="0"
+                                                CommandParameter="{Binding .}"
+                                                Clicked="OnAddToCartClicked"/>
+                                    </Grid>
+
+                                    <!-- Red 2: familijsko dugme — vidljivo samo kad je korisnik u grupi -->
+                                    <Button Grid.Row="1"
+                                            Text="👨‍👩‍👧  + familija"
+                                            FontSize="11"
+                                            BackgroundColor="Transparent"
+                                            TextColor="{DynamicResource AppTextSecondary}"
+                                            BorderColor="{DynamicResource AppBorder}"
+                                            BorderWidth="1"
+                                            CornerRadius="8"
+                                            HeightRequest="28"
+                                            Padding="0"
+                                            CommandParameter="{Binding .}"
+                                            Clicked="OnAddToFamilyCartClicked"
+                                            x:Name="FamilyBtn"/>
+
+                                </Grid>
+
+
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <!-- Loading indicator -->
+        <ActivityIndicator Grid.Row="4" x:Name="LoadingIndicator"
+                           IsVisible="False" IsRunning="False"
+                           Color="#E63946" HeightRequest="40"/>
+
+        <!-- Kategorije overlay -->
+        <Grid Grid.Row="0" Grid.RowSpan="5" x:Name="CategoriesOverlay" IsVisible="False">
+            <BoxView BackgroundColor="#80000000">
+                <BoxView.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnBackdropTapped"/>
+                </BoxView.GestureRecognizers>
+            </BoxView>
+            <Grid ColumnDefinitions="300,*" HorizontalOptions="Fill">
+                <Border Grid.Column="0" BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 0,12,12,0" Padding="0">
+                    <Grid RowDefinitions="Auto,*">
+                        <Grid Grid.Row="0" BackgroundColor="#E63946" Padding="16">
+                            <Label Text="Kategorije" TextColor="White"
+                                   FontSize="18" FontAttributes="Bold"
+                                   VerticalOptions="Center"/>
+                        </Grid>
+                        <ScrollView Grid.Row="1">
+                            <VerticalStackLayout x:Name="CategoriesPanel" Spacing="0"/>
+                        </ScrollView>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Plutajuća korpa -->
+        <Border Grid.Row="0" Grid.RowSpan="5"
+                x:Name="FloatingCart"
+                BackgroundColor="#E63946"
+                StrokeShape="RoundRectangle 28"
+                HorizontalOptions="End"
+                VerticalOptions="End"
+                Margin="0,0,16,24"
+                Padding="12,10"
+                MinimumWidthRequest="80"
+                ZIndex="99">
+            <Border.Shadow>
+                <Shadow Brush="#80000000" Offset="0,4" Radius="12" Opacity="0.5"/>
+            </Border.Shadow>
+            <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,Auto"
+                  ColumnSpacing="6">
+                <Label Grid.Row="0" Grid.Column="0"
+                       Text="🛒" FontSize="22"
+                       VerticalOptions="Center"/>
+                <Label Grid.Row="0" Grid.Column="1"
+                       x:Name="CartCountLabel"
+                       Text="0"
+                       FontSize="16" FontAttributes="Bold"
+                       TextColor="White"
+                       VerticalOptions="Center"/>
+                <Label Grid.Row="1" Grid.ColumnSpan="2"
+                       x:Name="CartTotalLabel"
+                       Text="0.00 €"
+                       FontSize="11"
+                       TextColor="White"
+                       HorizontalOptions="Center"/>
+            </Grid>
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnCartTapped"/>
+                <PanGestureRecognizer PanUpdated="OnCartPanned"/>
+            </Border.GestureRecognizers>
+        </Border>
+
+        <controls:CustomTabBar Grid.Row="4"/>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,178 @@
+@model List<SUPERMARKETS.Admin.Models.Dto.FridgeItemDto>
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Moj frižider";
+}
+
+<div class="container-xl py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <div class="section-title">🧊 Moj frižider</div>
+            <div class="section-subtitle">@Model.Count stavki</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Pantry" class="btn consumer-btn-outline" style="width:auto;padding:8px 14px;font-size:0.85rem">
+                🧂 Ostava
+            </a>
+            <a asp-controller="Chef" asp-action="Index"
+               class="btn consumer-btn-primary" style="width:auto;padding:8px 14px;font-size:0.85rem">
+                👨‍🍳 AI Kuvar
+            </a>
+        </div>
+    </div>
+
+    <!-- Add form -->
+    <div class="consumer-form-card mb-4">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label small fw-600">Pretraži i dodaj iz baze</label>
+                <div class="position-relative">
+                    <input type="text" id="fridgeSearch" class="form-control consumer-input"
+                           placeholder="Npr. mlijeko, jaja, sir…" autocomplete="off" />
+                    <div id="fridgeDropdown"
+                         style="display:none;position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);z-index:200;max-height:200px;overflow-y:auto;box-shadow:var(--shadow-lg)">
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small fw-600">Ili dodaj ručno</label>
+                <div class="d-flex gap-2">
+                    <input type="text" id="customItemName" class="form-control consumer-input"
+                           placeholder="Naziv namirnice" />
+                    <input type="number" id="customItemQty" class="form-control consumer-input"
+                           value="1" min="0.1" step="0.1" style="max-width:80px" />
+                    <button class="btn consumer-btn-primary" style="white-space:nowrap;padding:8px 14px"
+                            onclick="addCustom()">+ Dodaj</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Items list -->
+    <div id="fridgeList">
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5 text-muted" id="emptyFridge">
+                <div style="font-size:3rem">🧊</div>
+                <h5 class="mt-3">Frižider je prazan</h5>
+                <p class="small">Dodaj namirnice da ti AI Kuvar može predložiti recepte</p>
+            </div>
+        }
+        @foreach (var item in Model)
+        {
+            <div class="fridge-item" id="fridge-@item.Id">
+                <img src="@item.PhotoUrl" style="width:40px;height:40px;object-fit:contain;border-radius:6px"
+                     onerror="this.src='/img/no-product.png'" />
+                <div class="flex-grow-1">
+                    <div class="fw-600 small">@item.Name</div>
+                    @if (item.IsCustom)
+                    {
+                        <div class="text-muted" style="font-size:0.72rem">Ručno dodano</div>
+                    }
+                </div>
+                <div class="qty-control">
+                    <button class="qty-btn" onclick="updateQty(@item.Id, -0.5)">−</button>
+                    <span class="qty-value" id="qty-@item.Id">@item.Quantity</span>
+                    <button class="qty-btn" onclick="updateQty(@item.Id, 0.5)">+</button>
+                </div>
+                <button class="btn btn-sm text-danger p-1 ms-1" onclick="removeItem(@item.Id)" title="Ukloni">✕</button>
+            </div>
+        }
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="mt-3 text-end">
+            <button class="btn btn-outline-danger btn-sm" onclick="clearAll()" style="font-size:0.8rem">
+                🗑️ Isprazni frižider
+            </button>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+let searchTimer = null;
+
+document.getElementById('fridgeSearch').addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    const q = this.value.trim();
+    if (q.length < 2) { document.getElementById('fridgeDropdown').style.display = 'none'; return; }
+    searchTimer = setTimeout(() => doSearch(q), 250);
+});
+
+document.addEventListener('click', e => {
+    if (!e.target.closest('#fridgeSearch')) document.getElementById('fridgeDropdown').style.display = 'none';
+});
+
+async function doSearch(q) {
+    const resp = await fetch(`/Fridge/Search?q=${encodeURIComponent(q)}`);
+    const items = await resp.json();
+    const dd = document.getElementById('fridgeDropdown');
+    dd.innerHTML = '';
+    if (!items.length) { dd.innerHTML = '<div class="p-3 text-muted small">Nema rezultata</div>'; }
+    items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'p-2 px-3 d-flex justify-content-between';
+        div.style.cssText = 'cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:0.875rem';
+        div.innerHTML = `<span>${item.displayName}</span><span class="text-primary-red">${item.lowestPrice ? item.lowestPrice.toFixed(2)+'€' : ''}</span>`;
+        div.addEventListener('click', () => {
+            addFromDb(item.id, item.displayName);
+            document.getElementById('fridgeSearch').value = '';
+            dd.style.display = 'none';
+        });
+        div.addEventListener('mouseenter', () => div.style.background = '#f8f9fa');
+        div.addEventListener('mouseleave', () => div.style.background = '');
+        dd.appendChild(div);
+    });
+    dd.style.display = 'block';
+}
+
+async function addFromDb(productId, name) {
+    const resp = await fetch('/Fridge/Add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `productId=${productId}&quantity=1`
+    });
+    if (resp.ok) { showToast(`${name} dodano ✓`); location.reload(); }
+    else showToast('Greška', 'error');
+}
+
+async function addCustom() {
+    const name = document.getElementById('customItemName').value.trim();
+    const qty = parseFloat(document.getElementById('customItemQty').value) || 1;
+    if (!name) return;
+    const resp = await fetch('/Fridge/AddCustom', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, quantity: qty })
+    });
+    if (resp.ok) { showToast(`${name} dodano ✓`); location.reload(); }
+    else showToast('Greška', 'error');
+}
+
+async function removeItem(id) {
+    const resp = await fetch(`/Fridge/Remove/${id}`, { method: 'DELETE' });
+    if (resp.ok) { document.getElementById(`fridge-${id}`)?.remove(); showToast('Uklonjeno'); }
+    else showToast('Greška', 'error');
+}
+
+async function updateQty(id, delta) {
+    const el = document.getElementById(`qty-${id}`);
+    const current = parseFloat(el.textContent) || 1;
+    const newQty = Math.max(0.5, current + delta);
+    el.textContent = newQty;
+    await fetch(`/Fridge/Quantity/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newQty)
+    });
+}
+
+async function clearAll() {
+    if (!confirm('Sigurno želiš isprazniti frižider?')) return;
+    const resp = await fetch('/Fridge/Clear', { method: 'DELETE' });
+    if (resp.ok) location.reload();
+}
+</script>
+}

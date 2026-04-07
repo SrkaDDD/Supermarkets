@@ -1,0 +1,77 @@
+@{
+    ViewData["Title"] = "Prijava";
+}
+@model SUPERMARKETS.Admin.Models.ViewModels.LoginViewModel
+
+<div class="login-page">
+    <div class="login-card">
+        <div class="login-logo">
+            <div class="brand-logo mx-auto">N</div>
+            <h1><b>napopustu</b><span style="color:var(--primary)">.me</span></h1>
+            <p>Admin panel</p>
+        </div>
+
+        <form method="post" asp-controller="Account" asp-action="Login" novalidate>
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label class="form-label">Korisnicko ime</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input type="text" name="username" class="form-control" placeholder="username" required autocomplete="username" />
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label">Lozinka</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                    <input type="password" name="password" class="form-control" placeholder="lozinka" required autocomplete="current-password" id="passwordInput" />
+                    <button type="button" class="input-group-text" style="cursor:pointer" onclick="togglePassword()">
+                        <i class="bi bi-eye" id="eyeIcon"></i>
+                    </button>
+                </div>
+            </div>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger mb-3">
+                    <i class="bi bi-exclamation-triangle me-2"></i>Korisnicko ime ili lozinka nisu ispravni.
+                </div>
+            }
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger mb-3">
+                    <i class="bi bi-exclamation-triangle me-2"></i>@TempData["Error"]
+                </div>
+            }
+
+            <div class="d-grid">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Prijavi se
+                </button>
+            </div>
+        </form>
+
+        <div class="text-center mt-4" style="font-size:0.78rem;color:var(--text-hint)">
+            napopustu.me &copy; @DateTime.Now.Year
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function togglePassword() {
+            const input = document.getElementById('passwordInput');
+            const icon = document.getElementById('eyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'bi bi-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'bi bi-eye';
+            }
+        }
+    </script>
+}

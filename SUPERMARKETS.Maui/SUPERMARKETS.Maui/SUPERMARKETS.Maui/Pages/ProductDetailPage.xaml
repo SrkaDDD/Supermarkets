@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:converters="clr-namespace:SUPERMARKETS.Maui.Converters"
+             xmlns:cached="clr-namespace:FFImageLoading.Maui;assembly=FFImageLoading.Maui"
+             x:Class="SUPERMARKETS.Maui.Pages.ProductDetailPage"
+             BackgroundColor="{DynamicResource AppBackground}">
+
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Spacing="0">
+
+                <!-- ── Slika ── -->
+                <Grid HeightRequest="280"
+                      BackgroundColor="{DynamicResource AppSurface}">
+
+                    <cached:CachedImage x:Name="ProductImage"
+                                        Aspect="AspectFit"
+                                        HeightRequest="280"
+                                        LoadingPlaceholder="placeholder.png"
+                                        ErrorPlaceholder="placeholder.png"
+                                        CacheDuration="7"
+                                        InputTransparent="True"/>
+
+                    <!-- Gumb nazad -->
+                    <Border BackgroundColor="#CC000000"
+                            StrokeShape="RoundRectangle 20"
+                            WidthRequest="38" HeightRequest="38"
+                            HorizontalOptions="Start" VerticalOptions="Start"
+                            Margin="12,44,0,0">
+                        <Label Text="←" FontSize="20" TextColor="White"
+                               HorizontalOptions="Center" VerticalOptions="Center">
+                            <Label.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnBackTapped"/>
+                            </Label.GestureRecognizers>
+                        </Label>
+                    </Border>
+
+                    <!-- Discount badge (donje lijevo) -->
+                    <Border x:Name="DiscountBadge"
+                            BackgroundColor="#E63946"
+                            StrokeShape="RoundRectangle 8"
+                            Padding="10,5"
+                            HorizontalOptions="Start" VerticalOptions="End"
+                            Margin="12,0,0,12"
+                            IsVisible="False">
+                        <Label x:Name="DiscountLabel"
+                               FontSize="15" FontAttributes="Bold" TextColor="White"/>
+                    </Border>
+
+                    <!-- Heart (gornje desno) -->
+                    <Label x:Name="FavoriteLabel"
+                           Text="🤍" FontSize="26"
+                           HorizontalOptions="End" VerticalOptions="Start"
+                           Margin="0,44,12,0">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnFavoriteTapped"/>
+                        </Label.GestureRecognizers>
+                    </Label>
+                </Grid>
+
+                <!-- ── Naziv + info chip-ovi ── -->
+                <VerticalStackLayout BackgroundColor="{DynamicResource AppSurface}"
+                                     Padding="16,16,16,12" Spacing="10">
+
+                    <Label x:Name="ProductName"
+                           FontSize="20" FontAttributes="Bold"
+                           TextColor="{DynamicResource AppTextPrimary}"
+                           LineBreakMode="WordWrap"/>
+
+                    <!-- Info redovi s ikonama -->
+                    <VerticalStackLayout x:Name="InfoSection" Spacing="4">
+                        <Label x:Name="CategoryRow" IsVisible="False"
+                               FontSize="13" TextColor="{DynamicResource AppTextHint}"/>
+                        <Label x:Name="ManufacturerRow" IsVisible="False"
+                               FontSize="13" TextColor="{DynamicResource AppTextHint}"/>
+                        <Label x:Name="WeightRow" IsVisible="False"
+                               FontSize="13" TextColor="{DynamicResource AppTextHint}"/>
+                    </VerticalStackLayout>
+
+                    <Label x:Name="DescriptionLabel"
+                           FontSize="13"
+                           TextColor="{DynamicResource AppTextHint}"
+                           IsVisible="False"
+                           LineBreakMode="WordWrap"/>
+                </VerticalStackLayout>
+
+                <BoxView HeightRequest="8" BackgroundColor="{DynamicResource AppBackground}"/>
+
+                <!-- ── Cijena + korpa ── -->
+                <VerticalStackLayout BackgroundColor="{DynamicResource AppSurface}"
+                                     Padding="16,16,16,16" Spacing="14">
+
+                    <!-- Cijena blok -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                            <Label Text="Najniža cijena"
+                                   FontSize="12" TextColor="{DynamicResource AppTextHint}"/>
+                            <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                                <Label x:Name="LowestPriceLabel"
+                                       FontSize="28" FontAttributes="Bold"
+                                       TextColor="#E63946"/>
+                                <Border x:Name="RegularPriceBorder"
+                                        BackgroundColor="Transparent"
+                                        IsVisible="False"
+                                        VerticalOptions="Center">
+                                    <Label x:Name="RegularPriceLabel"
+                                           FontSize="16"
+                                           TextColor="{DynamicResource AppTextHint}"
+                                           TextDecorations="Strikethrough"/>
+                                </Border>
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                        <Border x:Name="PricePerUnitBorder"
+                                Grid.Column="1"
+                                BackgroundColor="{DynamicResource AppBackground}"
+                                StrokeShape="RoundRectangle 6"
+                                Padding="7,4"
+                                VerticalOptions="End"
+                                IsVisible="False">
+                            <Label x:Name="PricePerUnitLabel"
+                                   FontSize="12" FontAttributes="Bold"
+                                   TextColor="{DynamicResource AppTextSecondary}"/>
+                        </Border>
+                    </Grid>
+
+                    <!-- +/- korpa -->
+                    <Grid ColumnDefinitions="44,*,44" ColumnSpacing="8">
+                        <Button Grid.Column="0" Text="−"
+                                FontSize="20" FontAttributes="Bold"
+                                BackgroundColor="{DynamicResource AppBorder}"
+                                TextColor="{DynamicResource AppTextPrimary}"
+                                CornerRadius="10"
+                                Clicked="OnRemoveOneClicked"/>
+                        <Label Grid.Column="1" x:Name="CartQuantityLabel"
+                               Text="0"
+                               FontSize="16" FontAttributes="Bold"
+                               HorizontalOptions="Center" VerticalOptions="Center"
+                               TextColor="{DynamicResource AppTextPrimary}"/>
+                        <Button Grid.Column="2" Text="+"
+                                FontSize="20" FontAttributes="Bold"
+                                BackgroundColor="#E63946" TextColor="White"
+                                CornerRadius="10"
+                                Clicked="OnAddToCartClicked"/>
+                    </Grid>
+
+                    <!-- Dugmad za akcije -->
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0"
+                                x:Name="FamilyBtn"
+                                Text="👨‍👩‍👧  familija"
+                                FontSize="12"
+                                BackgroundColor="Transparent"
+                                TextColor="{DynamicResource AppTextSecondary}"
+                                BorderColor="{DynamicResource AppBorder}"
+                                BorderWidth="1"
+                                CornerRadius="10"
+                                HeightRequest="38"
+                                Padding="0"
+                                Clicked="OnAddToFamilyCartClicked"/>
+                        <Button Grid.Column="1"
+                                x:Name="FridgeBtn"
+                                Text="🧊  frižider"
+                                FontSize="12"
+                                BackgroundColor="Transparent"
+                                TextColor="{DynamicResource AppTextSecondary}"
+                                BorderColor="{DynamicResource AppBorder}"
+                                BorderWidth="1"
+                                CornerRadius="10"
+                                HeightRequest="38"
+                                Padding="0"
+                                IsVisible="False"
+                                Clicked="OnAddToFridgeClicked"/>
+                    </Grid>
+                </VerticalStackLayout>
+
+                <BoxView HeightRequest="8" BackgroundColor="{DynamicResource AppBackground}"/>
+
+                <!-- ── Cijene po prodavnicama ── -->
+                <VerticalStackLayout x:Name="PricesSectionContainer"
+                                     BackgroundColor="{DynamicResource AppSurface}"
+                                     Padding="16,16,16,24"
+                                     IsVisible="False">
+
+                    <Label Text="💰 Cijene po prodavnicama"
+                           FontSize="15" FontAttributes="Bold"
+                           TextColor="{DynamicResource AppTextPrimary}"
+                           Margin="0,0,0,12"/>
+
+                    <!-- Kartica s tablicom -->
+                    <Border BackgroundColor="{DynamicResource AppBackground}"
+                            Stroke="{DynamicResource AppBorder}"
+                            StrokeShape="RoundRectangle 10"
+                            StrokeThickness="1"
+                            Padding="0">
+                        <VerticalStackLayout Spacing="0">
+
+                            <!-- Header red -->
+                            <Grid ColumnDefinitions="*,72,56,44"
+                                  ColumnSpacing="6"
+                                  Padding="12,8,12,8"
+                                  BackgroundColor="{DynamicResource AppSurface}">
+                                <Label Grid.Column="0" Text="Prodavnica"
+                                       FontSize="11" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                                <Label Grid.Column="1" Text="Cijena"
+                                       FontSize="11" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextHint}"
+                                       HorizontalOptions="End"/>
+                                <Label Grid.Column="2" Text="Redovna"
+                                       FontSize="11" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextHint}"
+                                       HorizontalOptions="End"/>
+                                <Label Grid.Column="3" Text="Popust"
+                                       FontSize="11" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextHint}"
+                                       HorizontalOptions="End"/>
+                            </Grid>
+
+                            <!-- Separator ispod headera -->
+                            <BoxView HeightRequest="1"
+                                     BackgroundColor="{DynamicResource AppBorder}"/>
+
+                            <!-- Redovi cijena — popunjava se iz code-behind -->
+                            <VerticalStackLayout x:Name="PricesContainer" Spacing="0"/>
+
+                        </VerticalStackLayout>
+                    </Border>
+
+                </VerticalStackLayout>
+
+                <!-- ── Slični proizvodi ── -->
+                <VerticalStackLayout x:Name="SimilarSectionContainer"
+                                     BackgroundColor="{DynamicResource AppSurface}"
+                                     Padding="16,16,16,24"
+                                     IsVisible="False">
+
+                    <Label Text="🔁 Slični proizvodi"
+                           FontSize="15" FontAttributes="Bold"
+                           TextColor="{DynamicResource AppTextPrimary}"
+                           Margin="0,0,0,12"/>
+
+                    <ScrollView Orientation="Horizontal"
+                                HorizontalScrollBarVisibility="Never">
+                        <HorizontalStackLayout x:Name="SimilarContainer" Spacing="0"/>
+                    </ScrollView>
+
+                </VerticalStackLayout>
+
+                <BoxView HeightRequest="20" BackgroundColor="{DynamicResource AppBackground}"/>
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Loading overlay -->
+        <Grid Grid.Row="0" x:Name="LoadingOverlay" IsVisible="False"
+              BackgroundColor="#80000000">
+            <Border BackgroundColor="{DynamicResource AppSurface}"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="24" Margin="40"
+                    HorizontalOptions="Center" VerticalOptions="Center">
+                <VerticalStackLayout Spacing="12" HorizontalOptions="Center">
+                    <ActivityIndicator IsRunning="True" Color="#E63946"
+                                       HeightRequest="40" WidthRequest="40"/>
+                    <Label Text="Učitavanje..." FontSize="13"
+                           TextColor="{DynamicResource AppTextHint}"
+                           HorizontalOptions="Center"/>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentPage>

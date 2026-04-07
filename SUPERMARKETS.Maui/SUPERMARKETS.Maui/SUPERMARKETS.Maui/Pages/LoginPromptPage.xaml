@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.LoginPromptPage"
+             BackgroundColor="#80000000"
+             Shell.NavBarIsVisible="False">
+
+    <Grid>
+        <!-- Backdrop -->
+        <BoxView BackgroundColor="#80000000">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackdropTapped"/>
+            </BoxView.GestureRecognizers>
+        </BoxView>
+
+        <!-- Card -->
+        <Border BackgroundColor="{DynamicResource AppSurface}"
+                StrokeShape="RoundRectangle 20"
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                WidthRequest="320"
+                Padding="0">
+            <Border.Shadow>
+                <Shadow Brush="#000" Offset="0,8" Radius="24" Opacity="0.2"/>
+            </Border.Shadow>
+
+            <VerticalStackLayout Spacing="0">
+
+                <!-- Header -->
+                <Grid BackgroundColor="#E63946"
+                      HeightRequest="120"
+                      HorizontalOptions="Fill">
+                    <Grid.Clip>
+                        <RoundRectangleGeometry Rect="0,0,320,120" CornerRadius="20,20,0,0"/>
+                    </Grid.Clip>
+                    <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="8">
+                        <Label Text="🔐" FontSize="40" HorizontalOptions="Center"/>
+                        <Label Text="Potreban nalog"
+                               FontSize="18" FontAttributes="Bold"
+                               TextColor="White" HorizontalOptions="Center"/>
+                    </VerticalStackLayout>
+                </Grid>
+
+                <!-- Tekst -->
+                <VerticalStackLayout Padding="24,20" Spacing="6">
+                    <Label Text="Da bi koristio/la optimizaciju cijena, potrebno je da imaš nalog."
+                           FontSize="14"
+                           TextColor="{DynamicResource AppTextSecondary}"
+                           HorizontalTextAlignment="Center"
+                           LineHeight="1.4"/>
+                    <Label Text="Registracija je besplatna i traje manje od minute!"
+                           FontSize="13"
+                           TextColor="{DynamicResource AppTextHint}"
+                           HorizontalTextAlignment="Center"/>
+                </VerticalStackLayout>
+
+                <!-- Dugmad -->
+                <VerticalStackLayout Padding="20,0,20,24" Spacing="10">
+                    <Button Text="Prijavi se"
+                            BackgroundColor="#E63946"
+                            TextColor="White"
+                            FontSize="15"
+                            FontAttributes="Bold"
+                            CornerRadius="12"
+                            HeightRequest="50"
+                            Clicked="OnLoginClicked"/>
+                    <Button Text="Registruj se"
+                            BackgroundColor="Transparent"
+                            TextColor="#E63946"
+                            FontSize="15"
+                            FontAttributes="Bold"
+                            CornerRadius="12"
+                            HeightRequest="50"
+                            BorderColor="#E63946"
+                            BorderWidth="2"
+                            Clicked="OnRegisterClicked"/>
+                    <Button Text="Odustani"
+                            BackgroundColor="Transparent"
+                            TextColor="{DynamicResource AppTextHint}"
+                            FontSize="14"
+                            HeightRequest="40"
+                            Clicked="OnBackdropTapped"/>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </Border>
+    </Grid>
+</ContentPage>

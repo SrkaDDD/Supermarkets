@@ -1,0 +1,462 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:SUPERMARKETS.Maui.Controls"
+             xmlns:converters="clr-namespace:SUPERMARKETS.Maui.Converters"
+             xmlns:cached="clr-namespace:FFImageLoading.Maui;assembly=FFImageLoading.Maui"
+             x:Class="SUPERMARKETS.Maui.Pages.ShoppingListPage"
+             Title="Lista za kupovinu"
+             BackgroundColor="{DynamicResource AppBackground}">
+
+    <ContentPage.Resources>
+        <converters:PhotoUrlConverter x:Key="PhotoUrlConverter"/>
+        <converters:StringNotEmptyConverter x:Key="StringNotEmptyConverter"/>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto,Auto,Auto">
+
+        <!-- Tab switcher: Moja lista / Familija -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,*" Margin="8,8,8,4" ColumnSpacing="6">
+            <Border x:Name="TabMyBorder" Grid.Column="0"
+                    BackgroundColor="#E63946"
+                    StrokeShape="RoundRectangle 8" Padding="0,8">
+                <Label Text="🛒  Moja lista" FontSize="13" FontAttributes="Bold"
+                       TextColor="White" HorizontalOptions="Center">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnMyTabTapped"/>
+                    </Label.GestureRecognizers>
+                </Label>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnMyTabTapped"/>
+                </Border.GestureRecognizers>
+            </Border>
+            <Border x:Name="TabFamilyBorder" Grid.Column="1"
+                    BackgroundColor="{DynamicResource AppBorder}"
+                    StrokeShape="RoundRectangle 8" Padding="0,8">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Grid.Column="0" Text="👨‍👩‍👧  Familija" FontSize="13" FontAttributes="Bold"
+                           TextColor="{DynamicResource AppTextSecondary}"
+                           x:Name="TabFamilyLabel"
+                           HorizontalOptions="Center"/>
+                    <Border Grid.Column="1" x:Name="FamilyBadge"
+                            BackgroundColor="#E63946"
+                            StrokeShape="RoundRectangle 10"
+                            Padding="5,1" Margin="0,0,6,0"
+                            IsVisible="False" VerticalOptions="Center">
+                        <Label x:Name="FamilyBadgeLabel" FontSize="10"
+                               TextColor="White" FontAttributes="Bold"/>
+                    </Border>
+                </Grid>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnFamilyTabTapped"/>
+                </Border.GestureRecognizers>
+            </Border>
+        </Grid>
+
+        <!-- ── MOJA LISTA panel ── -->
+        <Grid x:Name="MyListPanel" Grid.Row="1" RowDefinitions="*">
+            <CollectionView x:Name="CartCollection">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="0"/>
+                </CollectionView.ItemsLayout>
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="16">
+                        <Label Text="🛒" FontSize="64" HorizontalOptions="Center"/>
+                        <Label Text="Lista je prazna" FontSize="18"
+                               TextColor="{DynamicResource AppTextHint}" HorizontalOptions="Center"/>
+                        <Label Text="Dodaj proizvode sa liste" FontSize="14"
+                               TextColor="{DynamicResource AppTextHint}" HorizontalOptions="Center"/>
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border BackgroundColor="{DynamicResource AppSurface}"
+                                StrokeShape="RoundRectangle 12"
+                                Stroke="{DynamicResource AppBorder}"
+                                StrokeThickness="1"
+                                Margin="8,3" Padding="12,10">
+                            <Grid RowDefinitions="Auto,Auto" RowSpacing="0">
+
+                                <!-- Glavni red -->
+                                <Grid Grid.Row="0" ColumnDefinitions="56,*,Auto" ColumnSpacing="10">
+
+                                    <!-- Foto -->
+                                    <Grid Grid.Column="0" WidthRequest="56" HeightRequest="56" VerticalOptions="Center">
+                                        <Border BackgroundColor="{DynamicResource AppBackground}"
+                                                StrokeShape="RoundRectangle 8" WidthRequest="56" HeightRequest="56"/>
+                                        <cached:CachedImage
+                                            WidthRequest="56" HeightRequest="56" Aspect="AspectFit"
+                                            Source="{Binding ProductId, Converter={StaticResource PhotoUrlConverter}}"
+                                            LoadingPlaceholder="placeholder.png"
+                                            ErrorPlaceholder="placeholder.png"
+                                            DownsampleToViewSize="True">
+                                            <cached:CachedImage.GestureRecognizers>
+                                                <TapGestureRecognizer CommandParameter="{Binding ProductId}" Tapped="OnProductImageTapped"/>
+                                            </cached:CachedImage.GestureRecognizers>
+                                        </cached:CachedImage>
+                                    </Grid>
+
+                                    <!-- Info (tap = expand) -->
+                                    <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                                        <VerticalStackLayout.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnMyItemTapped" CommandParameter="{Binding .}"/>
+                                        </VerticalStackLayout.GestureRecognizers>
+                                        <Label Text="{Binding ProductName}" FontSize="13" FontAttributes="Bold"
+                                               TextColor="{DynamicResource AppTextPrimary}"
+                                               MaxLines="2" LineBreakMode="TailTruncation"/>
+                                        <Label Text="{Binding PriceDisplay}"
+                                               FontSize="12" TextColor="#E63946" FontAttributes="Bold"/>
+                                        <Label Text="{Binding TotalDisplay}"
+                                               FontSize="11" TextColor="{DynamicResource AppTextHint}"/>
+                                        <Button Text="💡 jeftinija zamjena" FontSize="11"
+                                                BackgroundColor="Transparent" TextColor="#4CAF50"
+                                                Padding="0" HeightRequest="22" MinimumWidthRequest="0"
+                                                HorizontalOptions="Start"
+                                                CommandParameter="{Binding ProductId}"
+                                                Clicked="OnSwapClicked"
+                                                IsVisible="{Binding HasCheaperAlternative}"/>
+                                    </VerticalStackLayout>
+
+                                    <!-- Stepper -->
+                                    <VerticalStackLayout Grid.Column="2" Spacing="4" VerticalOptions="Center" HorizontalOptions="End">
+                                        <HorizontalStackLayout Spacing="4" HorizontalOptions="End">
+                                            <Button Text="−" FontSize="15"
+                                                    WidthRequest="34" HeightRequest="34" MinimumWidthRequest="0" Padding="0"
+                                                    BackgroundColor="{DynamicResource AppBorder}"
+                                                    TextColor="{DynamicResource AppTextPrimary}"
+                                                    CornerRadius="6"
+                                                    Clicked="OnMyListDecreaseClicked"
+                                                    CommandParameter="{Binding ProductId}"/>
+                                            <Label Text="{Binding QuantityDisplay}"
+                                                   WidthRequest="54" FontSize="11" FontAttributes="Bold"
+                                                   TextColor="{DynamicResource AppTextPrimary}"
+                                                   HorizontalTextAlignment="Center" VerticalOptions="Center"/>
+                                            <Button Text="+" FontSize="15"
+                                                    WidthRequest="34" HeightRequest="34" MinimumWidthRequest="0" Padding="0"
+                                                    BackgroundColor="#E63946" TextColor="White"
+                                                    CornerRadius="6"
+                                                    Clicked="OnMyListIncreaseClicked"
+                                                    CommandParameter="{Binding ProductId}"/>
+                                        </HorizontalStackLayout>
+                                        <Label Text="↑↓ klikni za unos" FontSize="9"
+                                               TextColor="{DynamicResource AppTextHint}" HorizontalOptions="End"/>
+                                    </VerticalStackLayout>
+
+                                </Grid>
+
+                                <!-- Prošireni red sa finim dugmadima -->
+                                <Grid Grid.Row="1" IsVisible="{Binding IsExpanded}" Margin="0,10,0,2">
+
+                                    <!-- Na mjeru (kg) -->
+                                    <Grid IsVisible="{Binding NaMjeru}" RowDefinitions="Auto,Auto" RowSpacing="5">
+                                        <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*" ColumnSpacing="5">
+                                            <Button Grid.Column="0" Text="-1kg" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                    CornerRadius="6" CommandParameter="-1" Clicked="OnMyListQuickQty"/>
+                                            <Button Grid.Column="1" Text="-500g" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                    CornerRadius="6" CommandParameter="-0.5" Clicked="OnMyListQuickQty"/>
+                                            <Button Grid.Column="2" Text="-250g" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                    CornerRadius="6" CommandParameter="-0.25" Clicked="OnMyListQuickQty"/>
+                                            <Button Grid.Column="3" Text="-100g" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                    CornerRadius="6" CommandParameter="-0.1" Clicked="OnMyListQuickQty"/>
+                                        </Grid>
+                                        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="5">
+                                            <Button Grid.Column="0" Text="+100g" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                    CornerRadius="6" CommandParameter="0.1" Clicked="OnMyListQuickQty"/>
+                                            <Button Grid.Column="1" Text="+250g" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                    CornerRadius="6" CommandParameter="0.25" Clicked="OnMyListQuickQty"/>
+                                            <Button Grid.Column="2" Text="+500g" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                    CornerRadius="6" CommandParameter="0.5" Clicked="OnMyListQuickQty"/>
+                                            <Button Grid.Column="3" Text="+1kg" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                    CornerRadius="6" CommandParameter="1" Clicked="OnMyListQuickQty"/>
+                                        </Grid>
+                                    </Grid>
+
+                                    <!-- Komadi -->
+                                    <Grid IsVisible="{Binding IsNotNaMjeru}" RowDefinitions="Auto,Auto" RowSpacing="5">
+                                        <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*" ColumnSpacing="5">
+                                            <Button Grid.Column="0" Text="-10" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                    CornerRadius="6" CommandParameter="-10" Clicked="OnMyListQuickQty"/>
+                                            <Button Grid.Column="1" Text="-5" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                    CornerRadius="6" CommandParameter="-5" Clicked="OnMyListQuickQty"/>
+                                            <Button Grid.Column="2" Text="-3" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                    CornerRadius="6" CommandParameter="-3" Clicked="OnMyListQuickQty"/>
+                                            <Button Grid.Column="3" Text="-1" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                    CornerRadius="6" CommandParameter="-1" Clicked="OnMyListQuickQty"/>
+                                        </Grid>
+                                        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="5">
+                                            <Button Grid.Column="0" Text="+1" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                    CornerRadius="6" CommandParameter="1" Clicked="OnMyListQuickQty"/>
+                                            <Button Grid.Column="1" Text="+3" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                    CornerRadius="6" CommandParameter="3" Clicked="OnMyListQuickQty"/>
+                                            <Button Grid.Column="2" Text="+5" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                    CornerRadius="6" CommandParameter="5" Clicked="OnMyListQuickQty"/>
+                                            <Button Grid.Column="3" Text="+10" FontSize="11" Padding="2" HeightRequest="32"
+                                                    BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                    CornerRadius="6" CommandParameter="10" Clicked="OnMyListQuickQty"/>
+                                        </Grid>
+                                    </Grid>
+
+                                </Grid>
+
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+
+        <!-- ── FAMILIJA panel ── -->
+        <Grid x:Name="FamilyPanel" Grid.Row="1" RowDefinitions="*" IsVisible="False">
+
+            <!-- Nije u grupi -->
+            <VerticalStackLayout x:Name="NoFamilyView"
+                                 VerticalOptions="Center" HorizontalOptions="Center"
+                                 Spacing="12" Padding="32" IsVisible="True">
+                <Label Text="👨‍👩‍👧‍👦" FontSize="56" HorizontalOptions="Center"/>
+                <Label Text="Nisi član familijske grupe" FontSize="16" FontAttributes="Bold"
+                       TextColor="{DynamicResource AppTextPrimary}" HorizontalOptions="Center"/>
+                <Label Text="Podesi familijsku grupu u Podešavanjima da dijeliš korpu sa porodicom."
+                       FontSize="13" TextColor="{DynamicResource AppTextSecondary}"
+                       HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
+                <Button Text="Idi na Podešavanja"
+                        BackgroundColor="#E63946" TextColor="White"
+                        CornerRadius="8" Margin="0,8,0,0"
+                        Clicked="OnGoToSettingsClicked"/>
+            </VerticalStackLayout>
+
+            <!-- U grupi — lista zajedničke korpe -->
+            <Grid x:Name="FamilyCartView" RowDefinitions="*" IsVisible="False">
+                <RefreshView x:Name="FamilyRefresher" RefreshColor="#E63946" Refreshing="OnFamilyRefreshing">
+                    <CollectionView x:Name="FamilyCartCollection">
+                        <CollectionView.EmptyView>
+                            <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="16">
+                                <Label Text="👨‍👩‍👧‍👦" FontSize="64" HorizontalOptions="Center"/>
+                                <Label Text="Zajednička korpa je prazna" FontSize="18"
+                                       TextColor="{DynamicResource AppTextHint}" HorizontalOptions="Center"/>
+                                <Label Text="Dodaj proizvode dugmetom 👨‍👩‍👧 na listi proizvoda" FontSize="13"
+                                       TextColor="{DynamicResource AppTextHint}"
+                                       HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
+                            </VerticalStackLayout>
+                        </CollectionView.EmptyView>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border BackgroundColor="{DynamicResource AppSurface}"
+                                        StrokeShape="RoundRectangle 12"
+                                        Stroke="{DynamicResource AppBorder}"
+                                        StrokeThickness="1"
+                                        Margin="8,3" Padding="12,10">
+                                    <Grid RowDefinitions="Auto,Auto" RowSpacing="0">
+
+                                        <!-- Glavni red -->
+                                        <Grid Grid.Row="0" ColumnDefinitions="56,*,Auto" ColumnSpacing="10">
+
+                                            <!-- Foto -->
+                                            <Grid Grid.Column="0" WidthRequest="56" HeightRequest="56" VerticalOptions="Center">
+                                                <Border BackgroundColor="{DynamicResource AppBackground}"
+                                                        StrokeShape="RoundRectangle 8" WidthRequest="56" HeightRequest="56"/>
+                                                <cached:CachedImage
+                                                    WidthRequest="56" HeightRequest="56" Aspect="AspectFit"
+                                                    Source="{Binding ProductId, Converter={StaticResource PhotoUrlConverter}}"
+                                                    LoadingPlaceholder="placeholder.png"
+                                                    ErrorPlaceholder="placeholder.png"
+                                                    DownsampleToViewSize="True">
+                                                    <cached:CachedImage.GestureRecognizers>
+                                                        <TapGestureRecognizer CommandParameter="{Binding ProductId}" Tapped="OnProductImageTapped"/>
+                                                    </cached:CachedImage.GestureRecognizers>
+                                                </cached:CachedImage>
+                                            </Grid>
+
+                                            <!-- Info (tap = expand) -->
+                                            <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                                                <VerticalStackLayout.GestureRecognizers>
+                                                    <TapGestureRecognizer Tapped="OnFamilyItemTapped" CommandParameter="{Binding .}"/>
+                                                </VerticalStackLayout.GestureRecognizers>
+                                                <Label Text="{Binding ProductName}" FontSize="13" FontAttributes="Bold"
+                                                       TextColor="{DynamicResource AppTextPrimary}"
+                                                       MaxLines="2" LineBreakMode="TailTruncation"/>
+                                                <Label Text="{Binding PriceDisplay}"
+                                                       FontSize="12" TextColor="#E63946" FontAttributes="Bold"/>
+                                                <Label Text="{Binding TotalDisplay}"
+                                                       FontSize="11" TextColor="{DynamicResource AppTextHint}"/>
+                                                <Button Text="💡 jeftinija zamjena" FontSize="11"
+                                                        BackgroundColor="Transparent" TextColor="#4CAF50"
+                                                        Padding="0" HeightRequest="22" MinimumWidthRequest="0"
+                                                        HorizontalOptions="Start"
+                                                        CommandParameter="{Binding ProductId}"
+                                                        Clicked="OnFamilySwapClicked"
+                                                        IsVisible="{Binding HasCheaperAlternative}"/>
+                                                <Border BackgroundColor="{DynamicResource AppBackground}"
+                                                        StrokeShape="RoundRectangle 4" Padding="5,2" HorizontalOptions="Start">
+                                                    <Label Text="{Binding AddedByLabel}" FontSize="10"
+                                                           TextColor="{Binding AddedByColor}"/>
+                                                </Border>
+                                                <Label Text="{Binding Note}" FontSize="11"
+                                                       TextColor="{DynamicResource AppTextHint}"
+                                                       IsVisible="{Binding Note, Converter={StaticResource StringNotEmptyConverter}}"/>
+                                            </VerticalStackLayout>
+
+                                            <!-- Stepper -->
+                                            <VerticalStackLayout Grid.Column="2" Spacing="4" VerticalOptions="Center" HorizontalOptions="End">
+                                                <HorizontalStackLayout Spacing="4" HorizontalOptions="End">
+                                                    <Button Text="−" FontSize="15"
+                                                            WidthRequest="34" HeightRequest="34" MinimumWidthRequest="0" Padding="0"
+                                                            BackgroundColor="{DynamicResource AppBorder}"
+                                                            TextColor="{DynamicResource AppTextPrimary}"
+                                                            CornerRadius="6"
+                                                            Clicked="OnFamilyDecreaseClicked"
+                                                            CommandParameter="{Binding Id}"
+                                                            IsVisible="{Binding IsMyItem}"/>
+                                                    <Label Text="{Binding QuantityDisplay}"
+                                                           WidthRequest="54" FontSize="11" FontAttributes="Bold"
+                                                           TextColor="{DynamicResource AppTextPrimary}"
+                                                           HorizontalTextAlignment="Center" VerticalOptions="Center"/>
+                                                    <Button Text="+" FontSize="15"
+                                                            WidthRequest="34" HeightRequest="34" MinimumWidthRequest="0" Padding="0"
+                                                            BackgroundColor="#E63946" TextColor="White"
+                                                            CornerRadius="6"
+                                                            Clicked="OnFamilyIncreaseClicked"
+                                                            CommandParameter="{Binding Id}"
+                                                            IsVisible="{Binding IsMyItem}"/>
+                                                </HorizontalStackLayout>
+                                                <Label Text="↑↓ klikni za unos" FontSize="9"
+                                                       TextColor="{DynamicResource AppTextHint}" HorizontalOptions="End"
+                                                       IsVisible="{Binding IsMyItem}"/>
+                                            </VerticalStackLayout>
+
+                                        </Grid>
+
+                                        <!-- Prošireni red -->
+                                        <Grid Grid.Row="1" IsVisible="{Binding IsExpanded}" Margin="0,10,0,2">
+
+                                            <!-- Na mjeru (kg) -->
+                                            <Grid IsVisible="{Binding NaMjeru}" RowDefinitions="Auto,Auto" RowSpacing="5">
+                                                <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*" ColumnSpacing="5">
+                                                    <Button Grid.Column="0" Text="-1kg" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                            CornerRadius="6" CommandParameter="-1" Clicked="OnFamilyQuickQty"/>
+                                                    <Button Grid.Column="1" Text="-500g" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                            CornerRadius="6" CommandParameter="-0.5" Clicked="OnFamilyQuickQty"/>
+                                                    <Button Grid.Column="2" Text="-250g" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                            CornerRadius="6" CommandParameter="-0.25" Clicked="OnFamilyQuickQty"/>
+                                                    <Button Grid.Column="3" Text="-100g" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                            CornerRadius="6" CommandParameter="-0.1" Clicked="OnFamilyQuickQty"/>
+                                                </Grid>
+                                                <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="5">
+                                                    <Button Grid.Column="0" Text="+100g" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                            CornerRadius="6" CommandParameter="0.1" Clicked="OnFamilyQuickQty"/>
+                                                    <Button Grid.Column="1" Text="+250g" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                            CornerRadius="6" CommandParameter="0.25" Clicked="OnFamilyQuickQty"/>
+                                                    <Button Grid.Column="2" Text="+500g" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                            CornerRadius="6" CommandParameter="0.5" Clicked="OnFamilyQuickQty"/>
+                                                    <Button Grid.Column="3" Text="+1kg" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                            CornerRadius="6" CommandParameter="1" Clicked="OnFamilyQuickQty"/>
+                                                </Grid>
+                                            </Grid>
+
+                                            <!-- Komadi -->
+                                            <Grid IsVisible="{Binding IsNotNaMjeru}" RowDefinitions="Auto,Auto" RowSpacing="5">
+                                                <Grid Grid.Row="0" ColumnDefinitions="*,*,*,*" ColumnSpacing="5">
+                                                    <Button Grid.Column="0" Text="-10" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                            CornerRadius="6" CommandParameter="-10" Clicked="OnFamilyQuickQty"/>
+                                                    <Button Grid.Column="1" Text="-5" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                            CornerRadius="6" CommandParameter="-5" Clicked="OnFamilyQuickQty"/>
+                                                    <Button Grid.Column="2" Text="-3" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                            CornerRadius="6" CommandParameter="-3" Clicked="OnFamilyQuickQty"/>
+                                                    <Button Grid.Column="3" Text="-1" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="{DynamicResource AppBorder}" TextColor="{DynamicResource AppTextPrimary}"
+                                                            CornerRadius="6" CommandParameter="-1" Clicked="OnFamilyQuickQty"/>
+                                                </Grid>
+                                                <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="5">
+                                                    <Button Grid.Column="0" Text="+1" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                            CornerRadius="6" CommandParameter="1" Clicked="OnFamilyQuickQty"/>
+                                                    <Button Grid.Column="1" Text="+3" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                            CornerRadius="6" CommandParameter="3" Clicked="OnFamilyQuickQty"/>
+                                                    <Button Grid.Column="2" Text="+5" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                            CornerRadius="6" CommandParameter="5" Clicked="OnFamilyQuickQty"/>
+                                                    <Button Grid.Column="3" Text="+10" FontSize="11" Padding="2" HeightRequest="32"
+                                                            BackgroundColor="#1AE63946" TextColor="#E63946"
+                                                            CornerRadius="6" CommandParameter="10" Clicked="OnFamilyQuickQty"/>
+                                                </Grid>
+                                            </Grid>
+
+                                        </Grid>
+
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </RefreshView>
+            </Grid>
+
+        </Grid>
+
+        <!-- Ukupno -->
+        <Border Grid.Row="2" BackgroundColor="{DynamicResource AppSurface}"
+                Padding="16,12" Margin="8,0">
+            <Grid ColumnDefinitions="*,Auto">
+                <Label Text="Procijenjeno ukupno:" FontSize="14"
+                       TextColor="{DynamicResource AppTextSecondary}" VerticalOptions="Center"/>
+                <Label x:Name="TotalLabel" Grid.Column="1" FontSize="18"
+                       FontAttributes="Bold" TextColor="#E63946" VerticalOptions="Center"/>
+            </Grid>
+        </Border>
+
+        <!-- Dugmad -->
+        <Grid Grid.Row="3" ColumnDefinitions="*,*" Padding="8" ColumnSpacing="8">
+            <Button x:Name="BtnClear" Grid.Column="0"
+                    Text="Očisti listu"
+                    BackgroundColor="{DynamicResource AppBorder}"
+                    TextColor="{DynamicResource AppTextPrimary}"
+                    CornerRadius="8"
+                    Clicked="OnClearClicked"/>
+            <Button x:Name="BtnOptimize" Grid.Column="1"
+                    Text="🔍 Optimizuj cijene"
+                    BackgroundColor="#E63946" TextColor="White"
+                    CornerRadius="8"
+                    Clicked="OnOptimizeClicked"/>
+
+            <Button x:Name="BtnFamilyClear" Grid.Column="0"
+                    Text="Obriši moje"
+                    BackgroundColor="{DynamicResource AppBorder}"
+                    TextColor="{DynamicResource AppTextPrimary}"
+                    CornerRadius="8" IsVisible="False"
+                    Clicked="OnFamilyClearMineClicked"/>
+            <Button x:Name="BtnFamilyOptimize" Grid.Column="1"
+                    Text="🔍 Optimizuj cijene"
+                    BackgroundColor="#E63946" TextColor="White"
+                    CornerRadius="8" IsVisible="False"
+                    Clicked="OnFamilyOptimizeClicked"/>
+        </Grid>
+
+        <controls:CustomTabBar Grid.Row="4"/>
+    </Grid>
+</ContentPage>

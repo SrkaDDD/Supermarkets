@@ -1,0 +1,150 @@
+﻿@model List<SUPERMARKETS.Admin.Models.ViewModels.ProductViewModel2>
+
+@if (Model.Any())
+{
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Fotografija</th>
+                <th>Naziv</th>
+                <th>Detalji</th>
+                <th>Akcija</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var product in Model)
+            {
+                <tr>
+                    <td>
+                        <img src="@product.Image" width="50" class="img-thumbnail hover-enlarge"
+                             data-fullsrc="@product.Image" />
+                    </td>
+                    <td>@product.Name</td>
+                    <td>@product.Description</td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm similar-product" data-id="@product.Id">
+                            Sličan proizvod
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else
+{
+    <p>Nisu pronađeni slični proizvodi.</p>
+}
+
+
+<!-- Modal for full-size preview image -->
+<div class="modal fade" id="imagePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center">
+                <img id="previewImage" src="" class="img-fluid" style="max-height: 80vh;">
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Modal za uparivanje proizvoda -->
+<div class="modal fade" id="similarProductModal" tabindex="-1" aria-labelledby="modalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalLabel">Assign Similarity</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Izaberite ocjenu sličnosti za ovaj proizvod.</p>
+                <select id="similarityRating" class="form-select text-wrap">
+                    <option value="10">10 - Isti proizvod, isti proizvođač, isto ili slično pakovanje, ista gramaža</option>
+                    <option value="9">9 - Isti proizvod, isti proizvođač, drugo pakovanje(gramaža). Npr. Medeno srce Pionir 50g i Medeno srce Pionir 150g</option>
+                    <option value="8">8 - Isti proizvod, drugi proizvođač, ista gramaža. Npr. Jaffa Cakes Crvenka 150g i Jaffa Cakes Dobro-Voli 150g</option>
+                    <option value="7">7 - Isti proizvod, drugi proizvođač, različita gramaža. Npr. Jaffa Cakes Crvenka 150g i Jaffa Cakes Dobro-Voli 130g</option>
+                    <option value="6">6 - Sličan proizvod, isti proizvođač, ista gramaža. Npr. čokolada Najljepše želje sa ukusom keksa 150g i čokolada Najljepše želje sa ukusom lješnika 150g</option>
+                    <option value="5">5 - Sličan proizvod, isti proizvođač, različita gramaža. Npr. čokolada Najljepše želje sa ukusom keksa 200g i čokolada Najljepše želje sa ukusom lješnika 100g</option>
+                    <option value="4">4 - Sličan proizvod, različit proizvođač, ista gramaža. Npr. Keksići kakao preliv 220 g Soko Štark i Domaćica 220 g Banini</option>
+                    <option value="3">3 - Sličan proizvod, različit proizvođač, različita gramaža. Npr. keks Toto milk 195 g Banini i Oreo keks 66 g</option>
+                    <option value="2">2 - Ista kategorije i podkategorija proizvoda</option>
+                    <option value="1">1 - Ista kategorija</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Zatvori</button>
+                <button type="button" class="btn btn-primary" id="saveSimilarity">Sačuvaj</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+<!-- jQuery (Required for Bootstrap) -->
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+
+<!-- Bootstrap Bundle (Includes Popper.js) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    //     $(document).on('click', '.assign-name', function () {
+    //     let productId = $(this).data('id');
+    //     let productName = $(this).data('name');
+
+    //     if (confirm(`Assign "${productName}" to this product?`)) {
+    //         $.post('/Product/AssignProductName', { productId: productId, name: productName }, function (response) {
+    //             alert(response.message);
+    //         });
+    //     }
+    // });
+
+    $(document).on('click', '.similar-product', function () {
+        let productId = $(this).data('id');
+        $('#similarProductModal').data('productId', productId).modal('show');
+    });
+</script>
+<script>
+        $('#saveSimilarity').on('click', function () {
+        let productId = $('#similarProductModal').data('productId');
+        let similarProductId = $('#selectedProductId2').text().trim(); // Use .text() instead of .val()
+        let rating = $('#similarityRating').val();
+
+        $.post('/Product/AssignSimilarity', { productId, similarProductId, rating }, function (response) {
+            alert(response.message);
+            $('#similarProductModal').modal('hide');
+    
+            // 1. Clear search input
+            $('#searchInput2').val('');
+
+            // 2. Hide and reset the selected product
+            $('#selectedProduct2').addClass('d-none').removeClass('visible');
+            $('#selectedProductName2').text('');
+            $('#selectedProductImage2').attr('src', '');
+            $('#selectedProductDescription2').text('');
+            $('#selectedProductId2').text('');
+
+            // 3. Clear search results (optional)
+            $('#searchResults2').html('');
+
+            // 4. Instead of full reload, you could refresh just the table:
+            $('table tbody').load(location.href + ' table tbody > *');
+
+            
+        });
+    });
+</script>
+
+<script>
+    $(document).ready(function() {
+        // Show full image on click
+        $('.hover-enlarge').click(function() {
+            $('#previewImage').attr('src', $(this).attr('src'));
+            $('#imagePreviewModal').modal('show');
+        });
+    });
+</script>

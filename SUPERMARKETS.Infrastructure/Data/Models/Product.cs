@@ -33,6 +33,10 @@ public partial class Product
 
     public bool? NaMjeru { get; set; }
 
+    public decimal? LowestDiscountPercent { get; set; }
+
+    public bool IsEdible { get; set; } = true;
+
     public virtual ICollection<CartItem> CartItems { get; set; } = new List<CartItem>();
 
     public virtual ProductCategory Category { get; set; } = null!;

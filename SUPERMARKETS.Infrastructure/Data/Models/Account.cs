@@ -25,6 +25,16 @@ public partial class Account
 
     public string Address { get; set; } = null!;
 
+    public string? PostalCode { get; set; }
+
+    public DateOnly? DateOfBirth { get; set; }
+
+    public bool EmailConfirmed { get; set; } = true;
+
+    public string? EmailVerificationToken { get; set; }
+
+    public DateTime? EmailVerificationTokenExpiry { get; set; }
+
     public virtual ICollection<CartItem> CartItems { get; set; } = new List<CartItem>();
 
     public virtual ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();

@@ -1,0 +1,54 @@
+@model List<SUPERMARKETS.Web.Models.Dto.ProductDto>
+@{
+    Layout = "_ConsumerLayout";
+    ViewData["Title"] = "Omiljeni proizvodi";
+}
+
+@section Scripts {
+<script>
+window._favIds = new Set(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(p => p.Id).ToList())));
+markFavHearts();
+
+window.onFavoriteToggled = function(productId, isFavorite, btn) {
+    if (!isFavorite) {
+        var card = btn.closest('.col-6, .col-md-4, .col-lg-3, .col-xl-2');
+        if (card) {
+            card.remove();
+            if (!document.querySelectorAll('#productGrid > [class*="col-"]').length)
+                location.reload();
+        }
+    }
+};
+</script>
+}
+
+<div class="container-xl py-4">
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <span style="font-size:1.5rem">🧡</span>
+        <div>
+            <div class="section-title">Omiljeni proizvodi</div>
+            @if (Model.Any())
+            {
+                <div class="section-subtitle">@Model.Count proizvoda koje pratiš</div>
+            }
+        </div>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="row g-3" id="productGrid">
+            @await Html.PartialAsync("~/Views/Shop/_ProductCards.cshtml", Model)
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <div style="font-size:3.5rem">🧡</div>
+            <h5 class="mt-3">Još nemaš omiljenih proizvoda</h5>
+            <p class="text-muted">Klikni srce na bilo kom proizvodu da ga dodaš ovdje</p>
+            <a asp-controller="Shop" asp-action="Index" class="btn consumer-btn-primary" style="width:auto;padding:10px 24px">
+                Pregledaj proizvode
+            </a>
+        </div>
+    }
+</div>

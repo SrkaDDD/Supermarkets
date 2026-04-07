@@ -1,0 +1,27 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace SUPERMARKETS.Admin.Models;
+
+public partial class ProductSellerPriceHistoryForDiagram
+{
+    public int Id { get; set; }
+
+    public int ProductId { get; set; }
+
+    public int SellerId { get; set; }
+
+    public DateTime TimeOfInsert { get; set; }
+
+    public decimal Price { get; set; }
+
+    public decimal SellerReportDropPercentage { get; set; }
+
+    public DateTime DateTillPriceIsValid { get; set; }
+
+    public decimal RegularPrice { get; set; }
+
+    public virtual Product Product { get; set; } = null!;
+
+    public virtual Seller Seller { get; set; } = null!;
+}

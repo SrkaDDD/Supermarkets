@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.RewardsPage"
+             Title="Nagradna radnja"
+             BackgroundColor="{DynamicResource AppBackground}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <ActivityIndicator x:Name="LoadingIndicator"
+                               IsRunning="True" IsVisible="True"
+                               Color="#E63946"
+                               HorizontalOptions="Center"
+                               Margin="0,32,0,0"/>
+
+            <!-- Stanje poena -->
+            <Border x:Name="PointsCard"
+                    BackgroundColor="#E63946"
+                    StrokeShape="RoundRectangle 16"
+                    Stroke="Transparent"
+                    Padding="20,16"
+                    IsVisible="False">
+                <Grid ColumnDefinitions="*,Auto">
+                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                        <Label Text="⭐ Tvoji poeni" FontSize="12" TextColor="#FFDDDD"/>
+                        <Label x:Name="PointsLabel" Text="0"
+                               FontSize="40" FontAttributes="Bold" TextColor="White"/>
+                    </VerticalStackLayout>
+                    <Label Grid.Column="1" Text="🎁" FontSize="48"
+                           VerticalOptions="Center"/>
+                </Grid>
+            </Border>
+
+            <!-- Nagrada: Šef kuhinje -->
+            <Label Text="Dostupne nagrade"
+                   FontSize="12" FontAttributes="Bold"
+                   TextColor="{DynamicResource AppTextHint}"
+                   Margin="4,8,0,0"
+                   CharacterSpacing="1"/>
+
+            <Border x:Name="ChefRewardCard"
+                    BackgroundColor="{DynamicResource AppSurface}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="{DynamicResource AppBorder}"
+                    Padding="16"
+                    IsVisible="False">
+                <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
+
+                    <!-- Gornji dio: ikona + opis -->
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Grid.Column="0"
+                                BackgroundColor="#1AE63946"
+                                StrokeShape="RoundRectangle 12"
+                                Stroke="#E63946"
+                                StrokeThickness="1"
+                                WidthRequest="60" HeightRequest="60">
+                            <Label Text="👨‍🍳" FontSize="30"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="Center"/>
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                            <Label Text="Šef kuhinje — 1 korišćenje"
+                                   FontSize="15" FontAttributes="Bold"
+                                   TextColor="{DynamicResource AppTextPrimary}"/>
+                            <Label Text="Generiši 3 recepta na osnovu tvog frižidera"
+                                   FontSize="12"
+                                   TextColor="{DynamicResource AppTextHint}"
+                                   LineBreakMode="WordWrap"/>
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <!-- Cijena -->
+                    <Border Grid.Row="1"
+                            BackgroundColor="{DynamicResource AppBackground}"
+                            StrokeShape="RoundRectangle 8"
+                            Padding="12,8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Cijena"
+                                   FontSize="13"
+                                   TextColor="{DynamicResource AppTextSecondary}"
+                                   VerticalOptions="Center"/>
+                            <Label Grid.Column="1"
+                                   Text="⭐ 20 poena"
+                                   FontSize="16" FontAttributes="Bold"
+                                   TextColor="#E63946"
+                                   VerticalOptions="Center"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Dugme -->
+                    <Button x:Name="BuyChefButton"
+                            Grid.Row="2"
+                            Text="Kupi korišćenje"
+                            BackgroundColor="#E63946"
+                            TextColor="White"
+                            CornerRadius="8"
+                            FontSize="14"
+                            HeightRequest="44"
+                            Clicked="OnBuyChefClicked"/>
+                </Grid>
+            </Border>
+
+            <!-- Skoro dostupno -->
+            <Label Text="Uskoro"
+                   FontSize="12" FontAttributes="Bold"
+                   TextColor="{DynamicResource AppTextHint}"
+                   Margin="4,8,0,0"
+                   CharacterSpacing="1"
+                   IsVisible="False"
+                   x:Name="ComingSoonHeader"/>
+
+            <Border x:Name="ComingSoonCard"
+                    BackgroundColor="{DynamicResource AppSurface}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="{DynamicResource AppBorder}"
+                    Padding="16"
+                    IsVisible="False">
+                <VerticalStackLayout Spacing="12">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Grid.Column="0"
+                                BackgroundColor="{DynamicResource AppBackground}"
+                                StrokeShape="RoundRectangle 12"
+                                WidthRequest="60" HeightRequest="60">
+                            <Label Text="🛒" FontSize="28"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="Center"/>
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                            <Label Text="Torba za kupovinu"
+                                   FontSize="15" FontAttributes="Bold"
+                                   TextColor="{DynamicResource AppTextSecondary}"/>
+                            <Label Text="Uskoro dostupno"
+                                   FontSize="12" TextColor="{DynamicResource AppTextHint}"/>
+                        </VerticalStackLayout>
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Grid.Column="0"
+                                BackgroundColor="{DynamicResource AppBackground}"
+                                StrokeShape="RoundRectangle 12"
+                                WidthRequest="60" HeightRequest="60">
+                            <Label Text="📱" FontSize="28"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="Center"/>
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                            <Label Text="Popust na partnere"
+                                   FontSize="15" FontAttributes="Bold"
+                                   TextColor="{DynamicResource AppTextSecondary}"/>
+                            <Label Text="Uskoro dostupno"
+                                   FontSize="12" TextColor="{DynamicResource AppTextHint}"/>
+                        </VerticalStackLayout>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

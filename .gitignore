@@ -4,4 +4,16 @@
 *.user
 *.suo
 **/appsettings.json
+**/appsettings.Production.json
+**/appsettings.Staging.json
 Thumbs.db
+
+# Publish folderi
+**/publish/
+**/publish-*/
+**/publish-output/
+**/publish-release/
+**/publish-remote/
+**/publish-new/
+**/wwwroot/publish/
+.claude/

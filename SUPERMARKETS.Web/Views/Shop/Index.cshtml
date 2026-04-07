@@ -1,0 +1,335 @@
+@model SUPERMARKETS.Web.Models.Dto.ProductListDto
+@using System.Text.Json
+@{
+    Layout = "_ConsumerLayout";
+    ViewData["Title"] = "Pretraga proizvoda";
+    var categories = ViewBag.Categories as List<SUPERMARKETS.Web.Models.Dto.CategoryDto> ?? new();
+    var q = ViewBag.Q as string;
+    var selectedCat = ViewBag.SelectedCategory as int?;
+    var page = (int)(ViewBag.Page ?? 1);
+    var pageSize = (int)(ViewBag.PageSize ?? 24);
+    var products = Model?.Items ?? new();
+    var totalPages = Model?.TotalPages ?? 1;
+    var minDiscount = ViewBag.MinDiscount as int?;
+    var maxDiscount = ViewBag.MaxDiscount as int?;
+    var discountLabel = minDiscount == null ? "% Popust" :
+        maxDiscount == null ? $"{minDiscount}%+" : $"{minDiscount}% - {maxDiscount}%";
+    var discountActive = minDiscount != null;
+    // JSON-safe values for JS
+    var jsQ = JsonSerializer.Serialize(q);
+    var jsCat = selectedCat.HasValue ? selectedCat.Value.ToString() : "null";
+    var jsMin = minDiscount.HasValue ? minDiscount.Value.ToString() : "null";
+    var jsMax = maxDiscount.HasValue ? maxDiscount.Value.ToString() : "null";
+}
+
+<!-- Filter row (sticky) -->
+<div class="filter-row">
+    <div class="container-xl">
+        <div class="d-flex align-items-center gap-2">
+            <!-- Scrollable category chips -->
+            <div class="d-flex gap-2 overflow-auto py-1 flex-grow-1" style="scrollbar-width:none">
+                <a asp-controller="Shop" asp-action="Index"
+                   class="category-chip @(selectedCat == null ? "active" : "")">
+                    Sve kategorije
+                </a>
+                @foreach (var cat in categories.Where(c => c.ParentId == null).Take(15))
+                {
+                    <a asp-controller="Shop" asp-action="Index"
+                       asp-route-categoryId="@cat.Id"
+                       asp-route-q="@q"
+                       class="category-chip @(selectedCat == cat.Id ? "active" : "")">
+                        @cat.Name
+                    </a>
+                }
+            </div>
+
+            <!-- Discount filter dropdown (fixed right) -->
+            <div class="dropdown flex-shrink-0">
+                <button class="category-chip @(discountActive ? "active" : "") dropdown-toggle"
+                        type="button" data-bs-toggle="dropdown">
+                    🏷️ @discountLabel
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end consumer-dropdown">
+                    @if (discountActive)
+                    {
+                        <li>
+                            <a class="dropdown-item"
+                               asp-controller="Shop" asp-action="Index"
+                               asp-route-q="@q" asp-route-categoryId="@selectedCat">
+                                Svi proizvodi
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                    }
+                    <li>
+                        <a class="dropdown-item @(minDiscount == 1 && maxDiscount == 10 ? "active" : "")"
+                           asp-controller="Shop" asp-action="Index"
+                           asp-route-minDiscount="1" asp-route-maxDiscount="10"
+                           asp-route-q="@q" asp-route-categoryId="@selectedCat">
+                            1% – 10%
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item @(minDiscount == 10 && maxDiscount == 20 ? "active" : "")"
+                           asp-controller="Shop" asp-action="Index"
+                           asp-route-minDiscount="10" asp-route-maxDiscount="20"
+                           asp-route-q="@q" asp-route-categoryId="@selectedCat">
+                            10% – 20%
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item @(minDiscount == 20 && maxDiscount == 30 ? "active" : "")"
+                           asp-controller="Shop" asp-action="Index"
+                           asp-route-minDiscount="20" asp-route-maxDiscount="30"
+                           asp-route-q="@q" asp-route-categoryId="@selectedCat">
+                            20% – 30%
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item @(minDiscount == 30 && maxDiscount == 40 ? "active" : "")"
+                           asp-controller="Shop" asp-action="Index"
+                           asp-route-minDiscount="30" asp-route-maxDiscount="40"
+                           asp-route-q="@q" asp-route-categoryId="@selectedCat">
+                            30% – 40%
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item @(minDiscount == 40 && maxDiscount == 50 ? "active" : "")"
+                           asp-controller="Shop" asp-action="Index"
+                           asp-route-minDiscount="40" asp-route-maxDiscount="50"
+                           asp-route-q="@q" asp-route-categoryId="@selectedCat">
+                            40% – 50%
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item @(minDiscount == 50 && maxDiscount == null ? "active" : "")"
+                           asp-controller="Shop" asp-action="Index"
+                           asp-route-minDiscount="50"
+                           asp-route-q="@q" asp-route-categoryId="@selectedCat">
+                            50%+
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-xl py-4">
+    <!-- Favorites banner (authenticated users only, loaded via JS) -->
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div id="favBanner" style="display:none">
+            <div class="fav-banner">
+                <div class="fav-banner-header">
+                    <span class="fav-banner-title">🧡 Moji omiljeni</span>
+                    <a asp-controller="Favorites" asp-action="Index"
+                       style="font-size:0.8rem;color:var(--primary);text-decoration:none">
+                        Vidi sve →
+                    </a>
+                </div>
+                <div class="fav-banner-scroll" id="favBannerScroll"></div>
+            </div>
+        </div>
+    }
+
+    <!-- Header row -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            @if (!string.IsNullOrWhiteSpace(q))
+            {
+                <div class="section-title">Rezultati za „@q"</div>
+            }
+            else if (selectedCat.HasValue)
+            {
+                var catName = categories.FirstOrDefault(c => c.Id == selectedCat)?.Name;
+                <div class="section-title">@catName</div>
+            }
+            else
+            {
+                <div class="section-title">Svi proizvodi</div>
+            }
+            @if (Model != null)
+            {
+                <div class="section-subtitle">@Model.TotalCount.ToString("N0") proizvoda</div>
+            }
+        </div>
+        <a asp-controller="Shop" asp-action="Discounts"
+           class="btn consumer-btn-outline d-none d-md-inline-flex" style="width:auto;padding:7px 14px;font-size:0.85rem">
+            🏷️ Akcije
+        </a>
+    </div>
+
+    <!-- Product grid -->
+    @if (products.Any())
+    {
+        <div class="row g-3" id="productGrid">
+            @await Html.PartialAsync("_ProductCards", products)
+        </div>
+
+        <!-- Infinite scroll sentinel (mobile only) -->
+        @if (page < totalPages && pageSize == 24)
+        {
+            <div id="scroll-sentinel" class="d-md-none text-center py-3">
+                <div class="spinner-border spinner-border-sm text-secondary" role="status" style="display:none" id="scroll-spinner"></div>
+            </div>
+        }
+
+        <!-- Pagination (desktop only, shown when pageSize=96) -->
+        @if (totalPages > 1 && pageSize == 96)
+        {
+            <nav class="mt-4 d-none d-md-flex justify-content-center">
+                <ul class="pagination consumer-pagination">
+                    @if (page > 1)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" asp-controller="Shop" asp-action="Index"
+                               asp-route-page="@(page-1)" asp-route-pageSize="96"
+                               asp-route-q="@q" asp-route-categoryId="@selectedCat"
+                               asp-route-minDiscount="@minDiscount" asp-route-maxDiscount="@maxDiscount">
+                                ‹
+                            </a>
+                        </li>
+                    }
+                    @for (var i = Math.Max(1, page - 2); i <= Math.Min(totalPages, page + 2); i++)
+                    {
+                        <li class="page-item @(i == page ? "active" : "")">
+                            <a class="page-link" asp-controller="Shop" asp-action="Index"
+                               asp-route-page="@i" asp-route-pageSize="96"
+                               asp-route-q="@q" asp-route-categoryId="@selectedCat"
+                               asp-route-minDiscount="@minDiscount" asp-route-maxDiscount="@maxDiscount">
+                                @i
+                            </a>
+                        </li>
+                    }
+                    @if (page < totalPages)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" asp-controller="Shop" asp-action="Index"
+                               asp-route-page="@(page+1)" asp-route-pageSize="96"
+                               asp-route-q="@q" asp-route-categoryId="@selectedCat"
+                               asp-route-minDiscount="@minDiscount" asp-route-maxDiscount="@maxDiscount">
+                                ›
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <div style="font-size:3rem">🔍</div>
+            <h5 class="mt-3">Nema rezultata</h5>
+            <p class="text-muted">Pokušaj sa drugačijim pojmom pretrage</p>
+            <a asp-controller="Shop" asp-action="Index" class="btn consumer-btn-primary" style="width:auto;padding:10px 24px">
+                Prikaži sve
+            </a>
+        </div>
+    }
+</div>
+
+<script>
+(function () {
+    var _ps = @(pageSize);
+    var _pg = @(page);
+    var _totalPages = @(totalPages);
+    var _q = @Html.Raw(jsQ);
+    var _cat = @Html.Raw(jsCat);
+    var _min = @Html.Raw(jsMin);
+    var _max = @Html.Raw(jsMax);
+
+    var isMobile = window.innerWidth < 768;
+
+    // Desktop: redirect to pageSize=96 if not already there
+    if (!isMobile && _ps !== 96) {
+        var url = new URL(window.location.href);
+        url.searchParams.set('pageSize', '96');
+        url.searchParams.set('page', '1');
+        window.location.replace(url.toString());
+        return;
+    }
+
+    // Mobile: infinite scroll
+    if (isMobile && _ps === 24 && _pg < _totalPages) {
+        var grid = document.getElementById('productGrid');
+        var sentinel = document.getElementById('scroll-sentinel');
+        var spinner = document.getElementById('scroll-spinner');
+        if (!grid || !sentinel) return;
+
+        var loading = false;
+        var currentPage = _pg;
+        var hasMore = currentPage < _totalPages;
+
+        var observer = new IntersectionObserver(function (entries) {
+            if (!entries[0].isIntersecting || loading || !hasMore) return;
+            loading = true;
+            if (spinner) spinner.style.display = 'inline-block';
+            currentPage++;
+
+            var params = new URLSearchParams({ page: currentPage, pageSize: 24 });
+            if (_q) params.set('q', _q);
+            if (_cat) params.set('categoryId', _cat);
+            if (_min) params.set('minDiscount', _min);
+            if (_max) params.set('maxDiscount', _max);
+
+            fetch('/Shop/More?' + params.toString())
+                .then(function (r) { return r.text(); })
+                .then(function (html) {
+                    if (!html.trim()) {
+                        hasMore = false;
+                        sentinel.style.display = 'none';
+                    } else {
+                        grid.insertAdjacentHTML('beforeend', html);
+                        hasMore = currentPage < _totalPages;
+                        if (!hasMore) sentinel.style.display = 'none';
+                        if (typeof markFavHearts === 'function') markFavHearts();
+                    }
+                    if (spinner) spinner.style.display = 'none';
+                    loading = false;
+                })
+                .catch(function () {
+                    if (spinner) spinner.style.display = 'none';
+                    loading = false;
+                });
+        }, { rootMargin: '300px' });
+
+        observer.observe(sentinel);
+    }
+})();
+</script>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+<script>
+function loadFavBanner(favs) {
+    if (!favs || !favs.length) return;
+    var banner = document.getElementById('favBanner');
+    var scroll = document.getElementById('favBannerScroll');
+    if (!banner || !scroll) return;
+    scroll.innerHTML = favs.slice(0, 12).map(function(p) {
+        return '<a class="fav-banner-item" href="/Shop/Product/' + p.id + '">' +
+            '<img class="fav-banner-img" src="' + (p.photoUrl || '/images/noimage.png') + '" ' +
+                 'onerror="this.src=\'/images/noimage.png\'" loading="lazy" />' +
+            '<div class="fav-banner-name">' + (p.displayName || '') + '</div>' +
+            '</a>';
+    }).join('');
+    banner.style.display = 'block';
+}
+
+window.onFavoriteToggled = function(productId, isFavorite) {
+    var bannerItem = document.querySelector('#favBannerScroll a[href="/Shop/Product/' + productId + '"]');
+    if (bannerItem && !isFavorite) {
+        bannerItem.remove();
+        if (!document.querySelector('#favBannerScroll a'))
+            document.getElementById('favBanner').style.display = 'none';
+    }
+};
+
+fetch('/Favorites/Banner')
+    .then(function(r) { return r.ok ? r.json() : []; })
+    .then(function(favs) { loadFavBanner(favs); })
+    .catch(function() {});
+</script>
+}

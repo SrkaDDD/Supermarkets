@@ -1,0 +1,63 @@
+@model List<SUPERMARKETS.Admin.Models.Dto.ReceiptItemDto>
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Detalji računa";
+    var iic = ViewBag.Iic as string;
+}
+
+<div class="container-xl py-4" style="max-width:680px;margin:0 auto">
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <a asp-action="Index" class="text-muted" style="font-size:1.3rem">←</a>
+        <div>
+            <div class="section-title mb-0">🧾 Detalji računa</div>
+            <div class="text-muted small">@iic</div>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="text-center py-5 text-muted">
+            <h5>Nema stavki</h5>
+        </div>
+    }
+    else
+    {
+        <div class="consumer-form-card">
+            <table class="table table-sm mb-0" style="font-size:0.875rem">
+                <thead>
+                    <tr class="text-muted" style="font-size:0.78rem">
+                        <th>Naziv</th>
+                        <th class="text-end">Kol.</th>
+                        <th class="text-end">Cijena</th>
+                        <th class="text-end">Ukupno</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                @item.Name
+                                @if (item.ProductId.HasValue)
+                                {
+                                    <span class="badge" style="background:rgba(230,57,70,0.1);color:var(--primary);font-size:0.65rem">✓</span>
+                                }
+                            </td>
+                            <td class="text-end">@item.Quantity</td>
+                            <td class="text-end">@item.UnitPrice.ToString("0.00") €</td>
+                            <td class="text-end fw-600">@item.TotalPrice.ToString("0.00") €</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="border-top">
+                        <td colspan="3" class="fw-700">UKUPNO</td>
+                        <td class="text-end fw-800 text-primary-red">
+                            @Model.Sum(x => x.TotalPrice).ToString("0.00") €
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.FamilyPage"
+             Title="Familija"
+             BackgroundColor="{DynamicResource AppBackground}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="← Podešavanja" Order="Primary" Priority="0" Clicked="OnBackClicked"/>
+    </ContentPage.ToolbarItems>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <!-- ── Loader ── -->
+            <ActivityIndicator x:Name="Loader" IsRunning="True" IsVisible="True"
+                               Color="#E63946" HeightRequest="48" Margin="0,32,0,0"/>
+
+            <!-- ── STANJE: nisi u grupi ── -->
+            <VerticalStackLayout x:Name="NoGroupPanel" IsVisible="False" Spacing="12">
+
+                <Label Text="👨‍👩‍👧‍👦" FontSize="64" HorizontalOptions="Center" Margin="0,16,0,0"/>
+                <Label Text="Familijska kupovina"
+                       FontSize="22" FontAttributes="Bold"
+                       TextColor="{DynamicResource AppTextPrimary}"
+                       HorizontalOptions="Center"/>
+                <Label Text="Dijeli korpu sa cijelom familijom. Svi trpaju što im treba, a aplikacija nađe najjeftiniji raspored."
+                       FontSize="14"
+                       TextColor="{DynamicResource AppTextSecondary}"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center"
+                       Margin="8,0"/>
+
+                <!-- Kreiraj grupu -->
+                <Border BackgroundColor="{DynamicResource AppSurface}"
+                        Padding="16" Margin="0,8,0,0" StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Napravi novu grupu" FontSize="16" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextPrimary}"/>
+                        <Entry x:Name="GroupNameEntry" Placeholder="Ime grupe (npr. Porodica Petrović)"
+                               PlaceholderColor="{DynamicResource AppTextHint}"
+                               TextColor="{DynamicResource AppTextPrimary}"
+                               BackgroundColor="{DynamicResource AppBackground}"
+                               MaxLength="50"/>
+                        <Entry x:Name="CreateNicknameEntry" Placeholder="Tvoj nadimak u grupi (opcionalno)"
+                               PlaceholderColor="{DynamicResource AppTextHint}"
+                               TextColor="{DynamicResource AppTextPrimary}"
+                               BackgroundColor="{DynamicResource AppBackground}"
+                               MaxLength="30"/>
+                        <Button Text="Napravi grupu"
+                                BackgroundColor="#E63946" TextColor="White"
+                                CornerRadius="8" Clicked="OnCreateClicked"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Pridruži se grupi -->
+                <Border BackgroundColor="{DynamicResource AppSurface}"
+                        Padding="16" StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Pridruži se grupi" FontSize="16" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextPrimary}"/>
+                        <Entry x:Name="InviteCodeEntry" Placeholder="Unesi invite kod"
+                               PlaceholderColor="{DynamicResource AppTextHint}"
+                               TextColor="{DynamicResource AppTextPrimary}"
+                               BackgroundColor="{DynamicResource AppBackground}"
+                               MaxLength="8" Keyboard="Text"/>
+                        <Entry x:Name="JoinNicknameEntry" Placeholder="Tvoj nadimak u grupi (opcionalno)"
+                               PlaceholderColor="{DynamicResource AppTextHint}"
+                               TextColor="{DynamicResource AppTextPrimary}"
+                               BackgroundColor="{DynamicResource AppBackground}"
+                               MaxLength="30"/>
+                        <Button Text="Pridruži se"
+                                BackgroundColor="{DynamicResource AppBorder}"
+                                TextColor="{DynamicResource AppTextPrimary}"
+                                CornerRadius="8" Clicked="OnJoinClicked"/>
+                    </VerticalStackLayout>
+                </Border>
+
+            </VerticalStackLayout>
+
+            <!-- ── STANJE: u si u grupi ── -->
+            <VerticalStackLayout x:Name="GroupPanel" IsVisible="False" Spacing="12">
+
+                <!-- Header grupe -->
+                <Border BackgroundColor="{DynamicResource AppSurface}"
+                        Padding="16" StrokeShape="RoundRectangle 12">
+                    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                        <Label x:Name="GroupNameLabel" Grid.Row="0"
+                               FontSize="20" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextPrimary}"/>
+                        <!-- Invite kod sa copy dugmetom -->
+                        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                            <Label Text="Invite kod:" VerticalOptions="Center" FontSize="13"
+                                   TextColor="{DynamicResource AppTextSecondary}"/>
+                            <Border Grid.Column="1"
+                                    BackgroundColor="{DynamicResource AppBackground}"
+                                    Padding="10,6" StrokeShape="RoundRectangle 6">
+                                <Label x:Name="InviteCodeLabel" FontSize="18"
+                                       FontAttributes="Bold" TextColor="#E63946"
+                                       HorizontalOptions="Center"/>
+                            </Border>
+                            <Button Grid.Column="2" Text="📋" FontSize="18"
+                                    BackgroundColor="Transparent"
+                                    TextColor="{DynamicResource AppTextPrimary}"
+                                    Padding="4" Clicked="OnCopyCodeClicked"
+                                    ToolTipProperties.Text="Kopiraj kod"/>
+                            <Button Grid.Column="3" Text="🔄" FontSize="16"
+                                    BackgroundColor="Transparent"
+                                    TextColor="{DynamicResource AppTextSecondary}"
+                                    Padding="4" Clicked="OnRefreshCodeClicked"
+                                    x:Name="RefreshCodeBtn"
+                                    ToolTipProperties.Text="Generiši novi kod"/>
+                        </Grid>
+                        <Label x:Name="MyRoleLabel" Grid.Row="2" FontSize="12"
+                               TextColor="{DynamicResource AppTextHint}"/>
+                    </Grid>
+                </Border>
+
+                <!-- Brzi prelaz na korpu -->
+                <Button Text="🛒  Otvori zajedničku korpu"
+                        BackgroundColor="#E63946" TextColor="White"
+                        CornerRadius="8" FontSize="15"
+                        Clicked="OnOpenCartClicked"/>
+
+                <!-- Članovi -->
+                <Label Text="Članovi grupe" FontSize="16" FontAttributes="Bold"
+                       TextColor="{DynamicResource AppTextPrimary}" Margin="0,4,0,0"/>
+
+                <CollectionView x:Name="MembersCollection">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Border BackgroundColor="{DynamicResource AppSurface}"
+                                    Margin="0,2" Padding="12,10" StrokeShape="RoundRectangle 8">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                        <Label Text="{Binding DisplayName}" FontSize="14" FontAttributes="Bold"
+                                               TextColor="{DynamicResource AppTextPrimary}"/>
+                                        <Label Text="{Binding Role}" FontSize="11"
+                                               TextColor="{DynamicResource AppTextHint}"/>
+                                    </VerticalStackLayout>
+                                    <!-- Kick dugme — vidljivo samo ne-vlasnicima, a pokazuje ga samo owner -->
+                                    <Button Grid.Column="2" Text="✕" FontSize="14"
+                                            BackgroundColor="Transparent" TextColor="#E63946"
+                                            Padding="4"
+                                            CommandParameter="{Binding UserId}"
+                                            Clicked="OnKickClicked"
+                                            x:Name="KickBtn"
+                                            IsVisible="{Binding IsNotOwner}"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <!-- Akcije grupe -->
+                <Border BackgroundColor="{DynamicResource AppSurface}"
+                        Padding="12" Margin="0,4,0,0" StrokeShape="RoundRectangle 12">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Akcije" FontSize="14" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextPrimary}"/>
+
+                        <!-- Promjena nadimka -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Entry x:Name="NicknameEntry" Placeholder="Promijeni svoj nadimak"
+                                   PlaceholderColor="{DynamicResource AppTextHint}"
+                                   TextColor="{DynamicResource AppTextPrimary}"
+                                   BackgroundColor="{DynamicResource AppBackground}"
+                                   MaxLength="30"/>
+                            <Button Grid.Column="1" Text="Sačuvaj" FontSize="13"
+                                    BackgroundColor="{DynamicResource AppBorder}"
+                                    TextColor="{DynamicResource AppTextPrimary}"
+                                    CornerRadius="8" Padding="10,0"
+                                    Clicked="OnSaveNicknameClicked"/>
+                        </Grid>
+
+                        <Button x:Name="LeaveBtn"
+                                Text="Napusti grupu"
+                                BackgroundColor="Transparent"
+                                TextColor="#E63946"
+                                BorderColor="#E63946" BorderWidth="1"
+                                CornerRadius="8"
+                                Clicked="OnLeaveClicked"/>
+
+                        <Button x:Name="DisbandBtn"
+                                Text="Ugasi grupu"
+                                BackgroundColor="Transparent"
+                                TextColor="{DynamicResource AppTextHint}"
+                                BorderColor="{DynamicResource AppBorder}" BorderWidth="1"
+                                CornerRadius="8"
+                                IsVisible="False"
+                                Clicked="OnDisbandClicked"/>
+                    </VerticalStackLayout>
+                </Border>
+
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

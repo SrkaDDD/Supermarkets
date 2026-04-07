@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="sr" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " – " : "")NaPoPustu.me</title>
+    <meta name="description" content="Uporedi cijene u supermarketima Crne Gore. Pronađi najjeftinije proizvode, optimizuj kupovinu i uštedi novac." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/consumer.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="consumer-body">
+
+    <!-- TOP NAVBAR -->
+    <nav class="navbar navbar-expand-md consumer-navbar sticky-top" id="mainNavbar">
+        <div class="container-xl">
+            <!-- Logo -->
+            <a class="navbar-brand consumer-logo" asp-controller="Home" asp-action="Index">
+                <span class="logo-icon">🛒</span>
+                <span class="logo-text">NaPoPustu<span class="logo-dot">.me</span></span>
+            </a>
+
+            <!-- Search bar (desktop, center) -->
+            <form class="consumer-search-form d-none d-md-flex flex-grow-1 mx-4"
+                  asp-controller="Shop" asp-action="Index" method="get">
+                <div class="input-group">
+                    <input type="text" name="q" class="form-control consumer-search-input"
+                           placeholder="Pretraži proizvode…"
+                           value="@ViewData["SearchQuery"]"
+                           autocomplete="off" />
+                    <button class="btn consumer-search-btn" type="submit">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Right nav -->
+            <div class="d-flex align-items-center gap-2">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <!-- Points badge -->
+                    <a asp-controller="Profile" asp-action="Points"
+                       class="btn consumer-points-btn d-none d-md-inline-flex align-items-center gap-1">
+                        <span>⭐</span>
+                        <span id="navPointsCount">@ViewData["UserPoints"]</span>
+                    </a>
+
+                    <!-- Profile dropdown -->
+                    <div class="dropdown">
+                        <button class="btn consumer-avatar-btn dropdown-toggle" type="button"
+                                data-bs-toggle="dropdown">
+                            <span>@(User.Identity.Name?.Substring(0, 1).ToUpper() ?? "K")</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end consumer-dropdown">
+                            <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index">👤 Moj profil</a></li>
+                            <li><a class="dropdown-item" asp-controller="Profile" asp-action="Health">🥗 Zdravstveni profil</a></li>
+                            <li><a class="dropdown-item" asp-controller="Profile" asp-action="Points">⭐ Poeni i nagrade</a></li>
+                            <li><a class="dropdown-item" asp-controller="Receipts" asp-action="Index">🧾 Istorija računa</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" asp-controller="User" asp-action="Logout">Odjavi se</a></li>
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <a asp-controller="User" asp-action="Login"
+                       class="btn consumer-login-btn d-none d-md-inline-flex">Prijavi se</a>
+                    <a asp-controller="User" asp-action="Register"
+                       class="btn consumer-register-btn">Registruj se</a>
+                }
+
+                <!-- Mobile menu toggle -->
+                <button class="navbar-toggler consumer-toggler d-md-none" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#mobileMenu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+            </div>
+
+            <!-- Mobile collapse menu -->
+            <div class="collapse navbar-collapse d-md-none" id="mobileMenu">
+                <div class="mobile-menu-content p-3">
+                    <form class="mb-3" asp-controller="Shop" asp-action="Index" method="get">
+                        <div class="input-group">
+                            <input type="text" name="q" class="form-control"
+                                   placeholder="Pretraži proizvode…" />
+                            <button class="btn consumer-search-btn" type="submit">🔍</button>
+                        </div>
+                    </form>
+                    <div class="d-grid gap-2">
+                        @if (User.Identity?.IsAuthenticated != true)
+                        {
+                            <a asp-controller="User" asp-action="Login" class="btn consumer-login-btn">Prijavi se</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="consumer-main">
+        @RenderBody()
+    </main>
+
+    <!-- FOOTER (desktop) -->
+    <footer class="consumer-footer d-none d-md-block">
+        <div class="container-xl">
+            <div class="row py-4">
+                <div class="col-md-4">
+                    <div class="consumer-logo mb-2">
+                        <span class="logo-icon">🛒</span>
+                        <span class="logo-text">NaPoPustu<span class="logo-dot">.me</span></span>
+                    </div>
+                    <p class="text-muted small">Poređenje cijena u supermarketima Crne Gore.</p>
+                </div>
+                <div class="col-md-2">
+                    <h6 class="fw-bold mb-3">Kupovina</h6>
+                    <ul class="list-unstyled small">
+                        <li><a asp-controller="Shop" asp-action="Index" class="footer-link">Proizvodi</a></li>
+                        <li><a asp-controller="Shop" asp-action="Discounts" class="footer-link">Akcije</a></li>
+                        <li><a asp-controller="Optimize" asp-action="Index" class="footer-link">Optimizacija</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-2">
+                    <h6 class="fw-bold mb-3">Alati</h6>
+                    <ul class="list-unstyled small">
+                        <li><a asp-controller="Fridge" asp-action="Index" class="footer-link">Moj frižider</a></li>
+                        <li><a asp-controller="Chef" asp-action="Index" class="footer-link">AI Kuvar</a></li>
+                        <li><a asp-controller="Family" asp-action="Index" class="footer-link">Porodica</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <p class="text-muted small mb-1">© 2025 NaPoPustu.me</p>
+                    <p class="text-muted small">Podaci su informativnog karaktera.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- BOTTOM NAV (mobile only) -->
+    <nav class="bottom-nav d-md-none">
+        <a asp-controller="Home" asp-action="Index"
+           class="bottom-nav-item @(ViewData["ActiveNav"]?.ToString() == "home" ? "active" : "")">
+            <span class="bottom-nav-icon">🏠</span>
+            <span class="bottom-nav-label">Početna</span>
+        </a>
+        <a asp-controller="Shop" asp-action="Index"
+           class="bottom-nav-item @(ViewData["ActiveNav"]?.ToString() == "shop" ? "active" : "")">
+            <span class="bottom-nav-icon">🔍</span>
+            <span class="bottom-nav-label">Pretraži</span>
+        </a>
+        <a asp-controller="Optimize" asp-action="Index"
+           class="bottom-nav-item @(ViewData["ActiveNav"]?.ToString() == "optimize" ? "active" : "")">
+            <span class="bottom-nav-icon">📊</span>
+            <span class="bottom-nav-label">Optimizuj</span>
+        </a>
+        <a asp-controller="Fridge" asp-action="Index"
+           class="bottom-nav-item @(ViewData["ActiveNav"]?.ToString() == "fridge" ? "active" : "")">
+            <span class="bottom-nav-icon">🧊</span>
+            <span class="bottom-nav-label">Frižider</span>
+        </a>
+        <a class="bottom-nav-item @(ViewData["ActiveNav"]?.ToString() == "profile" ? "active" : "")"
+           href="@(User.Identity?.IsAuthenticated == true ? Url.Action("Index","Profile") : Url.Action("Login","User"))">
+            <span class="bottom-nav-icon">👤</span>
+            <span class="bottom-nav-label">Profil</span>
+        </a>
+    </nav>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/consumer.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

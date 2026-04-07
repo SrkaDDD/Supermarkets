@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.ThemePage"
+             Title="Tema"
+             BackgroundColor="{DynamicResource AppBackground}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="8">
+
+            <Label Text="Izaberi izgled aplikacije."
+                   FontSize="13"
+                   TextColor="{DynamicResource AppTextHint}"
+                   Margin="4,0,4,8"/>
+
+            <!-- Light -->
+            <Border x:Name="CardLight"
+                    BackgroundColor="{DynamicResource AppSurface}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="{DynamicResource AppBorder}"
+                    Padding="16">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Border Grid.Column="0"
+                            BackgroundColor="#F5F5F5"
+                            StrokeShape="RoundRectangle 8"
+                            WidthRequest="48" HeightRequest="48">
+                        <Label Text="☀️" FontSize="24"
+                               HorizontalOptions="Center" VerticalOptions="Center"/>
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="2">
+                        <Label Text="Svijetla tema" FontSize="15" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextPrimary}"/>
+                        <Label Text="Klasičan bijeli izgled" FontSize="12"
+                               TextColor="{DynamicResource AppTextSecondary}"/>
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2" x:Name="CheckLight" Text="✓" FontSize="20"
+                           TextColor="#E63946" VerticalOptions="Center" IsVisible="True"/>
+                </Grid>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnLightTheme"/>
+                </Border.GestureRecognizers>
+            </Border>
+
+            <!-- Dark -->
+            <Border x:Name="CardDark"
+                    BackgroundColor="{DynamicResource AppSurface}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="{DynamicResource AppBorder}"
+                    Padding="16">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Border Grid.Column="0"
+                            BackgroundColor="#1E1E1E"
+                            StrokeShape="RoundRectangle 8"
+                            WidthRequest="48" HeightRequest="48">
+                        <Label Text="🌙" FontSize="24"
+                               HorizontalOptions="Center" VerticalOptions="Center"/>
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="2">
+                        <Label Text="Tamna tema" FontSize="15" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextPrimary}"/>
+                        <Label Text="Štedi bateriju, ugodna za oči" FontSize="12"
+                               TextColor="{DynamicResource AppTextSecondary}"/>
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2" x:Name="CheckDark" Text="✓" FontSize="20"
+                           TextColor="#E63946" VerticalOptions="Center" IsVisible="False"/>
+                </Grid>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnDarkTheme"/>
+                </Border.GestureRecognizers>
+            </Border>
+
+            <!-- Brand -->
+            <Border x:Name="CardBrand"
+                    BackgroundColor="{DynamicResource AppSurface}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="{DynamicResource AppBorder}"
+                    Padding="16">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Border Grid.Column="0"
+                            BackgroundColor="#E63946"
+                            StrokeShape="RoundRectangle 8"
+                            WidthRequest="48" HeightRequest="48">
+                        <Label Text="🔴" FontSize="24"
+                               HorizontalOptions="Center" VerticalOptions="Center"/>
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="2">
+                        <Label Text="Brand tema" FontSize="15" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextPrimary}"/>
+                        <Label Text="Tamna sa crvenim akcentima" FontSize="12"
+                               TextColor="{DynamicResource AppTextSecondary}"/>
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2" x:Name="CheckBrand" Text="✓" FontSize="20"
+                           TextColor="#E63946" VerticalOptions="Center" IsVisible="False"/>
+                </Grid>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnBrandTheme"/>
+                </Border.GestureRecognizers>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

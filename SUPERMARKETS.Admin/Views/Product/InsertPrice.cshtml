@@ -1,0 +1,164 @@
+﻿@{
+    ViewData["Title"] = "Unos cijene proizvoda";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+
+
+<h2>Unos cijene proizvoda</h2>
+
+<div class="form-group">
+    <label>Pretraga proizvoda</label>
+    <input type="text" id="productSearch" class="form-control" placeholder="Traži proizvod...">
+    <ul id="searchResults" class="list-group mt-2"></ul>
+</div>
+
+<form id="priceForm">
+    <input type="hidden" id="productId" name="ProductID">
+    <div class="form-group">
+        <label>Seller</label>
+        <select id="sellerId" name="SellerID" class="form-control">
+            <option value="">-- Izaberi prodavca --</option>
+            @foreach (var seller in ViewBag.Sellers)
+            {
+                <option value="@seller.Id">@seller.Name</option>
+            }
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>Regularna cijena</label>
+        <input type="number" id="regularPrice" name="RegularPrice" step="0.01" class="form-control">
+    </div>
+
+    <div class="form-group">
+        <label>Nova cijena</label>
+        <input type="number" id="newPrice" name="Price" class="form-control" step="0.01" required>
+    </div>
+
+    <div class="form-group">
+        <label>Početni datum važenja cijene</label>
+        <input type="date" id="startDate" name="StartPriceValidity" class="form-control">
+    </div>
+
+    <div class="form-group">
+        <label>Krajnji datum važenja cijene</label>
+        <input type="date" id="endDate" name="EndPriceValidity" class="form-control">
+    </div>
+
+    <button type="submit" class="btn btn-success mt-2">Insert Price</button>
+</form>
+
+<div id="successAlert" class="alert alert-success d-none" role="alert">
+    <div id="successMessage"></div>
+    <button type="button" class="btn btn-primary mt-2" id="okButton">Sačuvaj</button>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+
+<script>
+    $(document).ready(function () {
+        // Search for products
+        $("#productSearch").on("input", function () {
+            let query = $(this).val();
+            if (query.length > 2) {
+                $.getJSON("/Product/SearchProducts", { query: query }, function (data) {
+                    $("#searchResults").empty();
+                    $.each(data, function (i, product) {
+                        let imgSrc = product.image ? "data:image/png;base64," + product.image : "/images/noimage.png";
+                        $("#searchResults").append(`<li class='list-group-item' onclick='selectProduct(${product.id}, "${product.name}", "${imgSrc}")'>
+                            <img src='${imgSrc}' class='img-thumbnail' width='50'> ${product.name}
+                        </li>`);
+                    });
+                });
+            }
+        });
+
+        // Select product from search
+        window.selectProduct = function (id, name, image) {
+            $("#productId").val(id);
+            $("#searchResults").empty();
+            $("#productSearch").val(name);
+            $("#productImage").attr("src", image);
+
+            let sellerId = $("#sellerId").val();
+            $.getJSON("/Product/GetLastPrice", { productId: id, sellerId: sellerId }, function (data) {
+                if (data) {
+                    $("#regularPrice").val(data.regularPrice);
+                }
+            });
+        };
+
+        // Insert price
+        $('#priceForm').submit(function (e) {
+        e.preventDefault();
+        let formData = $(this).serialize();
+
+        $.post('/Product/InsertPrice', formData, function (data) {
+            if (data.success) {
+                $('#successMessage').html(`
+                    <strong>Cijena uspješno dodata!</strong><br>
+                    <img src="data:image/png;base64,${data.productImage}" width="50" height="50"><br>
+                    <b>Nova cijena:</b> ${data.newPrice} | <b>Regularna cijena:</b> ${data.regularPrice}<br>
+                    <b>Prodavac:</b> ${data.sellerName} | <b>Popust:</b> ${data.discount}%<br>
+                    <b>Validnost:</b> ${data.startDate} - ${data.endDate}
+                `);
+                
+                $('#successAlert').removeClass('d-none'); // Show alert
+                
+                setTimeout(function () {
+                    $('#successAlert').addClass('d-none'); // Hide after 3 seconds
+                }, 60000);
+            }
+        });
+    });
+
+
+        // Reset form when OK button is clicked
+    $('#okButton').click(function () {
+        $('#priceForm')[0].reset(); // Reset form fields
+        $('#successAlert').addClass('d-none'); // Hide success alert
+        $('#productSearch').val("");
+    });
+    });
+</script>
+
+<script>
+    $(document).ready(function () {
+        $('#sellerId').change(function () {
+            let sellerId = $(this).val();
+            let productId = $('#productId').val(); // Assuming productId is already set
+
+            if (sellerId && productId) {
+                $.get('/Product/GetRegularPrice', { productId: productId, sellerId: sellerId }, function (data) {
+                    if (data.success) {
+                        $('#regularPrice').val(data.regularPrice).prop('disabled', false); // Enable input
+                    } else {
+                        //$('#regularPrice').val(0).prop('disabled', true); // Set to 0 and disable (ovo je bilo ranije da se zaključa polje da ne može da se unosi. Makao kasnije, treba da se omogući unos)
+                        $('#regularPrice').val(data.success ? data.regularPrice : "");
+                    }
+                });
+            } else {
+                $('#regularPrice').val(0).prop('disabled', true); // Reset if no seller is selected
+            }
+        });
+    });
+</script>
+
+<script>
+					$(document).ready(function () {
+		// Auto-select product if passed via URL (e.g., from "Dodaj cijenu" button)
+	@if (ViewBag.SelectedProduct != null)
+	{
+		<text>
+				selectProduct(
+			@ViewBag.SelectedProduct.Id,
+				"@Html.Raw(ViewBag.SelectedProduct.Name)",
+				"@(ViewBag.SelectedProduct.Image != null ? "data:image/png;base64," + ViewBag.SelectedProduct.Image : "/images/noimage.png")"
+				);
+		</text>
+	}
+
+		// Rest of your existing script...
+	});
+</script>

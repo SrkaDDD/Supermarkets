@@ -1,0 +1,95 @@
+@{
+    Layout = "_ConsumerLayout";
+    ViewData["Title"] = "Prijava";
+}
+
+<div class="container" style="max-width:440px;padding:40px 16px 80px;">
+    <div class="text-center mb-4">
+        <div style="font-size:2.5rem">🛒</div>
+        <h2 class="fw-800 mt-2">Dobrodošli nazad</h2>
+        <p class="text-muted">Prijavite se da koristite sve funkcije</p>
+    </div>
+
+    @if (ViewData["Error"] != null)
+    {
+        <div class="consumer-alert consumer-alert-danger mb-3">
+            @ViewData["Error"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="consumer-alert consumer-alert-danger mb-3">
+            @TempData["Error"]
+        </div>
+    }
+
+    <div class="consumer-form-card">
+        <!-- Google Sign-In -->
+        <div id="googleSignInWrap" class="mb-3">
+            <div id="g_id_onload"
+                 data-client_id="@ViewBag.GoogleClientId"
+                 data-context="signin"
+                 data-callback="onGoogleSignIn"
+                 data-auto_prompt="false">
+            </div>
+            <div class="g_id_signin"
+                 data-type="standard"
+                 data-size="large"
+                 data-text="signin_with"
+                 data-shape="rectangular">
+            </div>
+        </div>
+
+        <div class="divider-text">ili</div>
+
+        <!-- Email/password form -->
+        <form method="post" asp-action="Login">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+
+            <div class="mb-3">
+                <label class="form-label fw-600 small">Email adresa</label>
+                <input type="email" name="email" class="form-control consumer-input"
+                       placeholder="vas@email.com" required />
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-600 small">Lozinka</label>
+                <input type="password" name="password" class="form-control consumer-input"
+                       placeholder="••••••••" required />
+            </div>
+
+            <button type="submit" class="btn consumer-btn-primary">Prijavi se</button>
+        </form>
+    </div>
+
+    <p class="text-center text-muted mt-3 small">
+        Nemaš nalog?
+        <a asp-controller="Member" asp-action="Register" class="text-primary-red fw-600">Registruj se</a>
+    </p>
+</div>
+
+@section Scripts {
+    <script src="https://accounts.google.com/gsi/client" async></script>
+    <script>
+        async function onGoogleSignIn(credential) {
+            var csrfInput = document.querySelector('input[name="__RequestVerificationToken"]');
+            var csrfToken = csrfInput ? csrfInput.value : '';
+            try {
+                var resp = await fetch('/Member/GoogleLogin', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': csrfToken
+                    },
+                    body: 'idToken=' + encodeURIComponent(credential.credential),
+                    credentials: 'same-origin'
+                });
+                // fetch follows redirects; resp.ok=true means login succeeded
+                window.location.href = resp.ok ? (resp.url || '/') : '/Member/Login?googleErr=1';
+            } catch (e) {
+                window.location.href = '/Member/Login?googleErr=1';
+            }
+        }
+    </script>
+}

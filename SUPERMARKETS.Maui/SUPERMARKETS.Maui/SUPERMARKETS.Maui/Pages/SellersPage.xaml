@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.SellersPage"
+             Title="Prodavnice"
+             BackgroundColor="{DynamicResource AppBackground}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+
+            <Label Text="Odaberi koje prodavnice uključiti u optimizaciju kupovine."
+                   FontSize="13"
+                   TextColor="{DynamicResource AppTextHint}"
+                   Margin="4,0,4,4"/>
+
+            <Border BackgroundColor="{DynamicResource AppSurface}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="{DynamicResource AppBorder}">
+                <VerticalStackLayout x:Name="SellersContainer" Spacing="0"/>
+            </Border>
+
+            <ActivityIndicator x:Name="LoadingIndicator"
+                               IsRunning="True"
+                               IsVisible="True"
+                               Color="#E63946"
+                               HorizontalOptions="Center"/>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

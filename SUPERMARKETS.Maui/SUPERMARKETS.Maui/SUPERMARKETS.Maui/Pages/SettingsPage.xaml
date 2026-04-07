@@ -1,0 +1,347 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:SUPERMARKETS.Maui.Controls"
+             x:Class="SUPERMARKETS.Maui.Pages.SettingsPage"
+             Title="Podešavanja"
+             BackgroundColor="{DynamicResource AppBackground}">
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Padding="16" Spacing="8">
+
+                <!-- ── Nalog ─────────────────────────────────────────────── -->
+                <Label Text="Nalog"
+                       FontSize="12" FontAttributes="Bold"
+                       TextColor="{DynamicResource AppTextHint}"
+                       Margin="4,12,0,4"
+                       CharacterSpacing="1"/>
+
+                <!-- Nije ulogovan -->
+                <Border x:Name="LoggedOutCard"
+                        BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{DynamicResource AppBorder}"
+                        Padding="16"
+                        IsVisible="True">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Grid.Column="0"
+                                BackgroundColor="{DynamicResource AppBackground}"
+                                StrokeShape="RoundRectangle 8"
+                                WidthRequest="44" HeightRequest="44">
+                            <Label Text="👤" FontSize="22"
+                                   HorizontalOptions="Center" VerticalOptions="Center"/>
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="2">
+                            <Label Text="Nisi ulogovan"
+                                   FontSize="15" FontAttributes="Bold"
+                                   TextColor="{DynamicResource AppTextPrimary}"/>
+                            <Label Text="Prijavi se za frižider i više"
+                                   FontSize="12"
+                                   TextColor="{DynamicResource AppTextHint}"/>
+                        </VerticalStackLayout>
+                        <Button Grid.Column="2"
+                                Text="Prijavi se"
+                                FontSize="12"
+                                BackgroundColor="#E63946"
+                                TextColor="White"
+                                CornerRadius="8"
+                                Padding="12,6"
+                                Clicked="OnLoginClicked"/>
+                    </Grid>
+                </Border>
+
+                <!-- Ulogovan -->
+                <Border x:Name="LoggedInCard"
+                        BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{DynamicResource AppBorder}"
+                        Padding="16"
+                        IsVisible="False">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Grid.Column="0"
+                                BackgroundColor="#E63946"
+                                StrokeShape="RoundRectangle 8"
+                                WidthRequest="44" HeightRequest="44">
+                            <Label Text="👤" FontSize="22"
+                                   HorizontalOptions="Center" VerticalOptions="Center"/>
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="2">
+                            <Label x:Name="UserNameLabel"
+                                   Text="Korisnik"
+                                   FontSize="15" FontAttributes="Bold"
+                                   TextColor="{DynamicResource AppTextPrimary}"/>
+                            <Label Text="Ulogovan si"
+                                   FontSize="12"
+                                   TextColor="#4CAF50"/>
+                        </VerticalStackLayout>
+                        <Button Grid.Column="2"
+                                Text="Odjavi se"
+                                FontSize="12"
+                                BackgroundColor="Transparent"
+                                TextColor="#E63946"
+                                Padding="8,0"
+                                Clicked="OnLogoutClicked"/>
+                    </Grid>
+                </Border>
+
+                <!-- Nav rows — vidljivo samo kad ulogovan -->
+                <Border x:Name="UserNavSection"
+                        BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{DynamicResource AppBorder}"
+                        IsVisible="False">
+                    <VerticalStackLayout>
+                        <!-- Profil -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="16,14">
+                            <Label Grid.Column="0" Text="✏️" FontSize="20" VerticalOptions="Center"/>
+                            <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="1">
+                                <Label Text="Moj profil"
+                                       FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label Text="Ime, adresa, kontakt"
+                                       FontSize="12"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="20"
+                                   TextColor="{DynamicResource AppTextHint}" VerticalOptions="Center"/>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnProfileTapped"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                        <BoxView Color="{DynamicResource AppBorder}" HeightRequest="1" Margin="16,0"/>
+
+                        <!-- Zdravlje -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="16,14">
+                            <Label Grid.Column="0" Text="🏥" FontSize="20" VerticalOptions="Center"/>
+                            <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="1">
+                                <Label Text="Zdravlje i ishrana"
+                                       FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label Text="Dijabetes, alergije, dijeta"
+                                       FontSize="12"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="20"
+                                   TextColor="{DynamicResource AppTextHint}" VerticalOptions="Center"/>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnHealthTapped"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                        <BoxView Color="{DynamicResource AppBorder}" HeightRequest="1" Margin="16,0"/>
+
+                        <!-- Poeni -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="16,14">
+                            <Label Grid.Column="0" Text="⭐" FontSize="20" VerticalOptions="Center"/>
+                            <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="1">
+                                <Label Text="Moji poeni"
+                                       FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label x:Name="PointsBadge"
+                                       Text="Učitavanje..."
+                                       FontSize="12"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="20"
+                                   TextColor="{DynamicResource AppTextHint}" VerticalOptions="Center"/>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnPointsTapped"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                        <BoxView Color="{DynamicResource AppBorder}" HeightRequest="1" Margin="16,0"/>
+
+                        <!-- Istorija kupovina -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="16,14">
+                            <Label Grid.Column="0" Text="🧾" FontSize="20" VerticalOptions="Center"/>
+                            <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="1">
+                                <Label Text="Istorija kupovina"
+                                       FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label Text="Skenisani računi"
+                                       FontSize="12"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="20"
+                                   TextColor="{DynamicResource AppTextHint}" VerticalOptions="Center"/>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnReceiptHistoryTapped"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                        <BoxView Color="{DynamicResource AppBorder}" HeightRequest="1" Margin="16,0"/>
+
+                        <!-- Omiljeni -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="16,14">
+                            <Label Grid.Column="0" Text="🧡" FontSize="20" VerticalOptions="Center"/>
+                            <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="1">
+                                <Label Text="Omiljeni proizvodi"
+                                       FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label Text="Proizvodi koje pratiš"
+                                       FontSize="12"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="20"
+                                   TextColor="{DynamicResource AppTextHint}" VerticalOptions="Center"/>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnFavoritesTapped"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                        <BoxView Color="{DynamicResource AppBorder}" HeightRequest="1" Margin="16,0"/>
+
+                        <!-- Familija -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="16,14">
+                            <Label Grid.Column="0" Text="👨‍👩‍👧‍👦" FontSize="20" VerticalOptions="Center"/>
+                            <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="1">
+                                <Label Text="Familijska kupovina"
+                                       FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label x:Name="FamilyStatusLabel"
+                                       Text="Nisi u grupi"
+                                       FontSize="12"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="20"
+                                   TextColor="{DynamicResource AppTextHint}" VerticalOptions="Center"/>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnFamilyTapped"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- ── Podešavanja ────────────────────────────────────────── -->
+                <Label Text="Podešavanja"
+                       FontSize="12" FontAttributes="Bold"
+                       TextColor="{DynamicResource AppTextHint}"
+                       Margin="4,12,0,4"
+                       CharacterSpacing="1"/>
+
+                <!-- Radius -->
+                <Border BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{DynamicResource AppBorder}"
+                        Padding="16">
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Grid.Column="0"
+                                   Text="📍 Radius pretrage"
+                                   FontSize="14" FontAttributes="Bold"
+                                   TextColor="{DynamicResource AppTextPrimary}"
+                                   VerticalOptions="Center"/>
+                            <Label x:Name="RadiusLabel"
+                                   Grid.Column="1"
+                                   Text="10 km"
+                                   FontSize="14" FontAttributes="Bold"
+                                   TextColor="#E63946"
+                                   VerticalOptions="Center"
+                                   MinimumWidthRequest="48"
+                                   HorizontalTextAlignment="End"/>
+                        </Grid>
+                        <Slider x:Name="RadiusSlider"
+                                Minimum="1" Maximum="20"
+                                Value="10"
+                                MinimumTrackColor="#E63946"
+                                MaximumTrackColor="{DynamicResource AppBorder}"
+                                ThumbColor="#E63946"
+                                ValueChanged="OnRadiusChanged"/>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Prodavnice + Tema -->
+                <Border BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{DynamicResource AppBorder}">
+                    <VerticalStackLayout>
+                        <!-- Prodavnice -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="16,14">
+                            <Label Grid.Column="0" Text="🏪" FontSize="20" VerticalOptions="Center"/>
+                            <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="1">
+                                <Label Text="Prodavnice"
+                                       FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label Text="Uključi/isključi prodavnice"
+                                       FontSize="12"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="20"
+                                   TextColor="{DynamicResource AppTextHint}" VerticalOptions="Center"/>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnSellersTapped"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                        <BoxView Color="{DynamicResource AppBorder}" HeightRequest="1" Margin="16,0"/>
+
+                        <!-- Tema -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="16,14">
+                            <Label Grid.Column="0" Text="🎨" FontSize="20" VerticalOptions="Center"/>
+                            <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="1">
+                                <Label Text="Tema"
+                                       FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label x:Name="ThemeLabel"
+                                       Text="Svijetla"
+                                       FontSize="12"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="20"
+                                   TextColor="{DynamicResource AppTextHint}" VerticalOptions="Center"/>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnThemeTapped"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Privatnost + Brisanje naloga -->
+                <Border x:Name="AccountDangerSection"
+                        BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{DynamicResource AppBorder}"
+                        IsVisible="False">
+                    <VerticalStackLayout>
+                        <!-- Politika privatnosti -->
+                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="16,14">
+                            <Label Grid.Column="0" Text="🔒" FontSize="20" VerticalOptions="Center"/>
+                            <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="1">
+                                <Label Text="Politika privatnosti"
+                                       FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label Text="Kako koristimo tvoje podatke"
+                                       FontSize="12"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="20"
+                                   TextColor="{DynamicResource AppTextHint}" VerticalOptions="Center"/>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnPrivacyPolicyTapped"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                        <BoxView Color="{DynamicResource AppBorder}" HeightRequest="1" Margin="16,0"/>
+
+                        <!-- Obriši nalog -->
+                        <Grid ColumnDefinitions="Auto,*" Padding="16,14">
+                            <Label Grid.Column="0" Text="🗑️" FontSize="20" VerticalOptions="Center"/>
+                            <VerticalStackLayout Grid.Column="1" Margin="12,0" Spacing="1">
+                                <Label Text="Obriši nalog"
+                                       FontSize="14" FontAttributes="Bold"
+                                       TextColor="#E63946"/>
+                                <Label Text="Trajno briše sve tvoje podatke"
+                                       FontSize="12"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnDeleteAccountTapped"/>
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label Text="napopustu.me" FontSize="12"
+                       TextColor="{DynamicResource AppTextHint}"
+                       HorizontalOptions="Center"
+                       Margin="0,16,0,8"/>
+
+            </VerticalStackLayout>
+        </ScrollView>
+        <controls:CustomTabBar Grid.Row="1"/>
+    </Grid>
+</ContentPage>

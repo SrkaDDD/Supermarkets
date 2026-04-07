@@ -1,0 +1,713 @@
+@{
+	ViewData["Title"] = "Dodaj novi proizvod";
+	Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@model SUPERMARKETS.Admin.Models.ViewModels.ProductViewModel
+
+<section class="content-header">
+	<h1>Dodaj novi proizvod</h1>
+</section>
+
+<section class="content">
+	<div class="row">
+		<div class="col-xs-12">
+			<div class="bg-gradient bg-primary rounded-3 shadow">
+				<div class="box-header bg-gradient bg-primary rounded-3 shadow-lg">
+					<h3 class="box-title text-bg-primary">Detalji o proizvodu</h3>
+				</div>
+				<div class="box-body">
+					<form method="post" asp-controller="product" asp-action="add" enctype="multipart/form-data">
+						@Html.AntiForgeryToken()
+
+						<input type="hidden" id="TempPrice_SellerId" name="TempPrice_SellerId" />
+						<input type="hidden" id="TempPrice_RegularPrice" name="TempPrice_RegularPrice" />
+						<input type="hidden" id="TempPrice_NewPrice" name="TempPrice_NewPrice" />
+						<input type="hidden" id="TempPrice_StartDate" name="TempPrice_StartDate" />
+						<input type="hidden" id="TempPrice_EndDate" name="TempPrice_EndDate" />
+						@* AI slika — odmah ima name, šalje se uz formu ako je popunjena *@
+						<input type="hidden" id="acceptedImageBase64" name="aiImageBase64" value="" />
+
+						@* Naziv + AI dugme *@
+						<div class="form-group">
+							<label for="name">Naziv</label>
+							<div class="input-group">
+								<input type="text" id="productNameInput" class="form-control"
+									   placeholder="Unesite naziv proizvoda" required="required">
+								<button type="button" class="btn btn-warning" id="aiEnrichBtn"
+										title="Automatski popuni podatke koristeći AI">
+									<span id="aiSpinner" class="d-none spinner-border spinner-border-sm me-1"></span>
+									<span id="aiBtnText">🤖 Popuni sa AI</span>
+								</button>
+								<button type="button" class="btn btn-info" id="googleImgBtn"
+										title="Traži sliku na Google Images — otvara novi tab">
+									🔍 Slika
+								</button>
+							</div>
+							<input type="hidden" id="productNameId" asp-for="ProductNameId">
+						</div>
+
+						@* Kratki opis *@
+						<div class="form-group">
+							<label>Kratak opis proizvoda</label>
+							<textarea class="form-control" rows="3" asp-for="ShortDescription" id="shortDescInput"></textarea>
+						</div>
+
+						@* Dugi opis *@
+						<div class="form-group">
+							<label>Detaljan opis proizvoda</label>
+							<textarea class="form-control" rows="3" asp-for="LongDescription" id="longDescInput"></textarea>
+						</div>
+
+						@* Sastav *@
+						<div class="form-group">
+							<label>Sastav proizvoda</label>
+							<textarea class="form-control" rows="3" asp-for="Sastav" id="sastavInput"></textarea>
+						</div>
+
+						@* Proizvođač *@
+						<div class="form-group">
+							<label for="ManufacturerId">Proizvođač</label>
+							<div class="input-group">
+								<select id="ManufacturerId" name="ManufacturerId" class="form-control">
+									<option value="">-- Izaberi proizvođača --</option>
+									@foreach (var manufacturer in ViewBag.Manufacturers as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)
+									{
+										<option value="@manufacturer.Value">@manufacturer.Text</option>
+									}
+								</select>
+								<button type="button" class="btn btn-primary"
+										data-bs-toggle="modal" data-bs-target="#createManufacturerModal">
+									Novi proizvođač
+								</button>
+							</div>
+							<div id="aiManufacturerHint" class="d-none mt-1">
+								<small class="text-warning">
+									AI predlaže: <strong id="aiManufacturerName"></strong> —
+									nije pronađen u listi, dodaj ga ručno koristeći dugme "Novi proizvođač"
+								</small>
+							</div>
+						</div>
+
+						@* Checkboxovi *@
+						<div class="checkbox">
+							<label>
+								<input type="checkbox" checked asp-for="Status">
+								Status proizvoda — čekiran je aktivan
+							</label>
+						</div>
+						<div class="checkbox">
+							<label>
+								<input type="checkbox" checked asp-for="Featured">
+								Prikaži na početnoj strani
+							</label>
+						</div>
+						<div class="checkbox">
+							<label>
+								<input type="checkbox" checked asp-for="IsEdible">
+								Jestiv proizvod (hrana ili piće)
+							</label>
+						</div>
+						<div class="checkbox mb-3">
+							<label>
+								<input type="checkbox" asp-for="naMjeru">
+								Proizvod na mjeru (meso, voće, kikiriki...)
+							</label>
+						</div>
+
+						@* Kategorija *@
+						<div class="form-group">
+							<label class="form-label">Kategorija</label>
+							<div style="position:relative;">
+								<input type="text" class="form-control"
+									   id="dropdownCategoryInput"
+									   placeholder="Pretraži ili klikni za izbor..."
+									   autocomplete="off" />
+								<div id="categoryContainer"
+									 style="display:none; position:absolute; background:#2d3748; color:#e2e8f0; border:1px solid #4a5568;
+									        border-radius:4px; width:100%; z-index:1050;
+									        max-height:300px; overflow-y:auto; box-shadow:0 4px 12px rgba(0,0,0,.4);">
+									<ul class="cat-list" id="categoryDropdownList">
+										@Html.Raw(ViewBag.CategoryHtml ?? "")
+									</ul>
+								</div>
+								<input type="hidden" name="CategoryId" id="SelectedCategoryId" />
+							</div>
+						</div>
+
+						@* Pakovanje *@
+						<div class="form-group">
+							<label>Pakovanje / Gramаža</label>
+							<div class="input-group">
+								<input type="text" id="selectedPackaging" class="form-control" readonly
+									   placeholder="Izaberi pakovanje..."
+									   style="cursor:pointer;"
+									   data-bs-toggle="modal" data-bs-target="#packagingModal" />
+								<input type="hidden" asp-for="PackagingId" id="PackagingId" name="PackagingId" />
+								<button type="button" class="btn btn-outline-secondary"
+										data-bs-toggle="modal" data-bs-target="#packagingModal">
+									Izaberi
+								</button>
+							</div>
+						</div>
+
+						@* Fotografija *@
+						<div class="form-group">
+							<label>Fotografija proizvoda</label>
+
+							@* Ručni upload — uvijek vidljiv *@
+							<div id="manualUploadSection">
+								<input type="file" id="ProductPhotos" name="ProductPhotos"
+									   class="form-control" multiple accept="image/*" />
+								<div id="imagePreviewContainer" class="mt-2"></div>
+							</div>
+
+							@* AI prijedlog slike — prikazuje se ispod kad AI pronađe sliku *@
+							<div id="aiImageSection" class="d-none mt-3">
+								<div class="d-flex align-items-center gap-3 p-2 border border-success rounded bg-success-subtle">
+									<img id="aiImagePreview" src="" alt="AI prijedlog"
+										 style="width:90px;height:90px;object-fit:cover;border-radius:6px;border:2px solid #198754;" />
+									<div>
+										<p class="mb-1 fw-semibold text-success">🤖 AI pronašao sliku</p>
+										<p class="mb-2 text-muted small" id="aiImageUrlText"></p>
+										<button type="button" class="btn btn-success btn-sm me-2" id="acceptImageBtn">
+											✓ Koristi ovu sliku
+										</button>
+										<button type="button" class="btn btn-outline-secondary btn-sm" id="rejectImageBtn">
+											✗ Odbaci
+										</button>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<input type="hidden" name="FeaturedPhotoIndex" id="FeaturedPhotoIndex" value="-1" />
+
+						@* Opciono: cijena *@
+						<button type="button" class="btn btn-secondary mb-3" id="priceModalBtn"
+								data-bs-toggle="modal" data-bs-target="#priceInsertModal">
+							Opciono: Dodaj cijenu proizvoda
+						</button>
+
+						<br /><hr />
+						<button type="button" class="btn btn-outline-light" id="submitBtn">Sačuvaj</button>
+
+					</form>
+
+<!-- Modal za izbor pakovanja -->
+<div class="modal fade" id="packagingModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog modal-xl">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title">Izaberi pakovanje</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+			</div>
+			<div class="modal-body">
+				<table class="table table-bordered table-hover" id="packagingTable">
+					<thead>
+						<tr>
+							<th>Tip pakovanja</th>
+							<th>Tip težine</th>
+							<th>Težina</th>
+							<th>Ukupna težina</th>
+							<th>Broj proizvoda u pakovanju</th>
+							<th>Akcija</th>
+						</tr>
+					</thead>
+					<tbody>
+						@if (Model?.PackagingList != null)
+						{
+							@foreach (var p in Model.PackagingList)
+							{
+								<tr>
+									<td>@p.TypeOfPackaging</td>
+									<td>@p.TypeOfWeight</td>
+									<td>@p.Weight</td>
+									<td>@p.TotalWeight</td>
+									<td>@p.NumberOfProductsInPackaging</td>
+									<td>
+										<button type="button" class="btn btn-sm btn-primary select-packaging"
+												data-id="@p.Id" data-display="@p.TypeOfPackaging - @p.TypeOfWeight - @p.Weight @(p.TotalWeight > 0 ? "/ " + p.TotalWeight.ToString() : "") × @p.NumberOfProductsInPackaging">
+											Izaberi
+										</button>
+									</td>
+								</tr>
+							}
+						}
+					</tbody>
+				</table>
+				<hr />
+				<button type="button" class="btn btn-success" id="addNewPackagingBtn">Dodaj novo pakovanje</button>
+				<div id="newPackagingForm" class="mt-3" style="display: none;">
+					<div class="row">
+						<div class="col-md-4">
+							<label>Tip pakovanja</label>
+							<input type="text" id="newTypeOfPackaging" class="form-control" />
+						</div>
+						<div class="col-md-4">
+							<label>Tip težine</label>
+							<input type="text" id="newTypeOfWeight" class="form-control" />
+						</div>
+						<div class="col-md-4">
+							<label>Težina</label>
+							<input type="number" id="newWeight" class="form-control" />
+						</div>
+					</div>
+					<div class="row mt-2">
+						<div class="col-md-4">
+							<label>Ukupna težina</label>
+							<input type="number" id="newTotalWeight" class="form-control" />
+						</div>
+						<div class="col-md-4">
+							<label>Broj proizvoda u pakovanju</label>
+							<input type="number" id="newNumberOfProducts" class="form-control" />
+						</div>
+						<div class="col-md-4 d-flex align-items-end">
+							<button type="button" class="btn btn-primary" id="saveNewPackagingBtn">Sačuvaj novo pakovanje</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+
+@* ══ Modal: novi proizvođač ══ *@
+<div class="modal fade" id="createManufacturerModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header bg-warning-subtle">
+				<h5 class="modal-title">➕ Novi proizvođač</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+			</div>
+			<div class="modal-body">
+				<div id="aiManufacturerBanner" class="alert alert-info d-none mb-3" role="alert">
+					🤖 AI je pronašao proizvođača <strong id="aiManufacturerBannerName"></strong> koji ne postoji u bazi.
+					Popunite podatke ispod i kliknite <strong>Sačuvaj</strong> — automatski će biti odabran za ovaj proizvod.
+				</div>
+				<div class="mb-2">
+					<label class="form-label fw-semibold">Naziv <span class="text-danger">*</span></label>
+					<input type="text" id="ManufacturerName" class="form-control" placeholder="npr. Kent, Vindija, Jaffa...">
+				</div>
+				<div class="mb-2">
+					<label class="form-label">Zemlja</label>
+					<input type="text" id="ManufacturerCountry" class="form-control" placeholder="npr. Bosna i Hercegovina">
+				</div>
+				<div class="mb-2">
+					<label class="form-label">Adresa</label>
+					<input type="text" id="ManufacturerAddress" class="form-control" placeholder="Ulica i grad (opciono)">
+				</div>
+				<div id="manufacturerSaveMsg" class="alert alert-success d-none mt-2">
+					✅ Proizvođač uspješno dodan i odabran!
+				</div>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Zatvori</button>
+				<button type="button" class="btn btn-primary" id="saveManufacturerBtn">
+					<span id="saveManufacturerSpinner" class="spinner-border spinner-border-sm d-none me-1"></span>
+					Sačuvaj proizvođača
+				</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+@* ══ Modal: unos cijene ══ *@
+<div class="modal fade" id="priceInsertModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title">Opciono: Unos cijene</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+			</div>
+			<div class="modal-body">
+				<div class="mb-3">
+					<label class="form-label">Prodavac</label>
+					<select class="form-select" id="SellerId">
+						<option value="">-- Izaberi prodavca --</option>
+						@foreach (var seller in ViewBag.Sellers)
+						{
+							<option value="@seller.Id" data-name="@seller.Name">@seller.Name</option>
+						}
+					</select>
+				</div>
+				<div class="mb-3">
+					<label>Regularna cijena</label>
+					<input type="number" class="form-control" id="RegularPrice" step="0.01" />
+				</div>
+				<div class="mb-3">
+					<label>Nova cijena (sa popustom)</label>
+					<input type="number" class="form-control" id="NewPrice" step="0.01" />
+				</div>
+				<div class="mb-3">
+					<label>Datum početka važenja</label>
+					<input type="date" class="form-control" id="StartDate" />
+				</div>
+				<div class="mb-3">
+					<label>Datum kraja važenja</label>
+					<input type="date" class="form-control" id="EndDate" />
+				</div>
+				<button type="button" class="btn btn-success w-100" id="savePriceTemp">Sačuvaj cijenu</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+	function getQueryParam(name) {
+		return new URLSearchParams(window.location.search).get(name) || '';
+	}
+
+	$(document).ready(function () {
+
+		// Sačuvaj naziv tek kad korisnik klikne Sačuvaj
+		$('#submitBtn').on('click', function () {
+			var productName = $('#productNameInput').val().trim();
+			var btn = $(this);
+			btn.prop('disabled', true).text('Čekaj...');
+
+			if (productName !== "") {
+				$.post('/Product/SaveProductName', { productName: productName }, function (data) {
+					if (data.id) $('#productNameId').val(data.id);
+					btn.closest('form').submit();
+				}).fail(function () {
+					btn.prop('disabled', false).text('Sačuvaj');
+					alert('Greška pri čuvanju naziva proizvoda.');
+				});
+			} else {
+				btn.closest('form').submit();
+			}
+		});
+
+		// Auto-popuni price modal iz URL parametara (kad dolazimo sa Match stranice)
+		var prodavnica      = getQueryParam('prodavnica');
+		var cijena          = getQueryParam('cijena');
+		var regularnaCijena = getQueryParam('regularnaCijena');
+		var datum           = getQueryParam('datum');
+
+		if (cijena !== '' || regularnaCijena !== '') {
+			$('#RegularPrice').val(regularnaCijena !== '' ? regularnaCijena : cijena);
+			$('#NewPrice').val(cijena !== '' ? cijena : regularnaCijena);
+
+			if (datum !== '') {
+				$('#StartDate').val(datum);
+			}
+
+			if (prodavnica !== '') {
+				$('#SellerId option').each(function () {
+					var optionName = $(this).data('name') || $(this).text();
+					if (optionName.toLowerCase().includes(prodavnica.toLowerCase()) ||
+						prodavnica.toLowerCase().includes(optionName.toLowerCase())) {
+						$(this).prop('selected', true);
+						return false;
+					}
+				});
+			}
+
+			$('#TempPrice_SellerId').val($('#SellerId').val());
+			$('#TempPrice_RegularPrice').val($('#RegularPrice').val());
+			$('#TempPrice_NewPrice').val($('#NewPrice').val());
+			$('#TempPrice_StartDate').val($('#StartDate').val());
+
+			$('#priceModalBtn')
+				.removeClass('btn-secondary')
+				.addClass('btn-success')
+				.text('✓ Cijena učitana — klikni da provjeriš');
+		}
+	});
+</script>
+
+<script>
+	// Google image pretraga
+	$('#googleImgBtn').on('click', function () {
+		var name = $('#productNameInput').val().trim();
+		if (!name) { alert('Nema naziva proizvoda.'); return; }
+		window.open('https://www.google.com/search?q=' + encodeURIComponent(name) + '&tbm=isch', '_blank');
+	});
+
+	// AI Popuni dugme
+	$('#aiEnrichBtn').on('click', function () {
+		var productName = $('#productNameInput').val().trim();
+		if (!productName) { alert('Nema naziva proizvoda.'); return; }
+
+		$('#aiSpinner').removeClass('d-none');
+		$('#aiBtnText').text('Učitavam...');
+		$('#aiEnrichBtn').prop('disabled', true);
+
+		$.ajax({
+			url: '/Product/EnrichProduct',
+			type: 'GET',
+			data: { productName: productName },
+			success: function (res) {
+				if (res.error) { alert('Greška: ' + res.error); return; }
+
+				if (res.shortDescription) $('#shortDescInput').val(res.shortDescription);
+				if (res.longDescription)  $('#longDescInput').val(res.longDescription);
+				if (res.sastav)           $('#sastavInput').val(res.sastav);
+
+				if (res.manufacturer) {
+					var found = false;
+					$('#ManufacturerId option').each(function () {
+						if ($(this).text().toLowerCase().includes(res.manufacturer.toLowerCase()) ||
+							res.manufacturer.toLowerCase().includes($(this).text().toLowerCase())) {
+							$(this).prop('selected', true);
+							found = true;
+							return false;
+						}
+					});
+					if (!found) {
+						$('#ManufacturerName').val(res.manufacturer);
+						$('#ManufacturerCountry').val('');
+						$('#ManufacturerAddress').val('');
+						$('#manufacturerSaveMsg').addClass('d-none');
+						$('#aiManufacturerBannerName').text(res.manufacturer);
+						$('#aiManufacturerBanner').removeClass('d-none');
+						setTimeout(function () {
+							$('#createManufacturerModal').modal('show');
+						}, 600);
+					}
+				}
+
+				if (res.categoryId) {
+					$('#SelectedCategoryId').val(res.categoryId);
+					$('#dropdownCategoryInput').val(res.categoryName || '');
+				}
+
+				$('#aiImageSection').addClass('d-none');
+
+				$('#aiEnrichBtn').removeClass('btn-warning').addClass('btn-success');
+				$('#aiBtnText').text('✓ AI popunio');
+			},
+			error: function () { alert('Greška pri pozivu AI servisa.'); },
+			complete: function () {
+				$('#aiSpinner').addClass('d-none');
+				$('#aiEnrichBtn').prop('disabled', false);
+			}
+		});
+	});
+
+	// Prihvati AI sliku
+	$('#acceptImageBtn').on('click', function () {
+		var base64 = $('#aiImagePreview').data('base64');
+		var url    = $('#aiImagePreview').data('url');
+		$('#acceptedImageBase64').val(base64 || url || $('#aiImagePreview').attr('src'));
+		$(this).removeClass('btn-success').addClass('btn-secondary').text('✓ Odabrana').prop('disabled', true);
+		$('#rejectImageBtn').removeClass('btn-outline-secondary').addClass('btn-outline-danger').text('✗ Ukloni');
+		$('#aiImageSection').removeClass('bg-success-subtle').addClass('bg-light');
+	});
+
+	// Odbaci AI sliku
+	$('#rejectImageBtn').on('click', function () {
+		$('#aiImageSection').addClass('d-none');
+		$('#acceptedImageBase64').val('');
+		$('#acceptImageBtn').removeClass('btn-secondary').addClass('btn-success').text('✓ Koristi ovu sliku').prop('disabled', false);
+		$('#rejectImageBtn').removeClass('btn-outline-danger').addClass('btn-outline-secondary').text('✗ Odbaci');
+		$('#aiImageSection').removeClass('bg-light').addClass('bg-success-subtle');
+	});
+</script>
+
+<script>
+	// Cijena modal → hidden fields
+	$('#savePriceTemp').click(function () {
+		$('#TempPrice_SellerId').val($('#SellerId').val());
+		$('#TempPrice_RegularPrice').val($('#RegularPrice').val());
+		$('#TempPrice_NewPrice').val($('#NewPrice').val());
+		$('#TempPrice_StartDate').val($('#StartDate').val());
+		$('#TempPrice_EndDate').val($('#EndDate').val());
+		$('#priceInsertModal').modal('hide');
+	});
+</script>
+
+<script>
+	// Preview ručno uploadovane fotografije
+	$(document).ready(function () {
+		$('#ProductPhotos').on('change', function (event) {
+			let files = event.target.files;
+			let previewContainer = $('#imagePreviewContainer');
+			previewContainer.html("");
+			Array.from(files).forEach((file, index) => {
+				let reader = new FileReader();
+				reader.onload = function (e) {
+					previewContainer.append(`
+						<div class="image-preview-item d-inline-block text-center m-2">
+							<img src="${e.target.result}" width="100" height="100" class="m-2 border rounded" />
+							<br/>
+							<input type="checkbox" name="FeaturedPhoto" value="${index}" class="featured-checkbox" />
+							<label>Izaberi kao glavnu fotografiju</label>
+						</div>`);
+				};
+				reader.readAsDataURL(file);
+			});
+		});
+
+		$(document).on('change', '.featured-checkbox', function () {
+			$('.featured-checkbox').not(this).prop('checked', false);
+			$('#FeaturedPhotoIndex').val($(this).prop('checked') ? $(this).val() : "-1");
+		});
+	});
+</script>
+
+<script>
+	// Novi proizvođač AJAX
+	$('#saveManufacturerBtn').click(function () {
+		var name = $('#ManufacturerName').val().trim();
+		if (!name) { alert('Naziv proizvođača je obavezan.'); return; }
+
+		$('#saveManufacturerSpinner').removeClass('d-none');
+		$('#saveManufacturerBtn').prop('disabled', true);
+
+		$.ajax({
+			url: '@Url.Action("CreateManufacturer", "Product")',
+			type: 'POST',
+			contentType: 'application/json',
+			data: JSON.stringify({
+				Name: name,
+				Country: $('#ManufacturerCountry').val(),
+				Address: $('#ManufacturerAddress').val()
+			}),
+			success: function (response) {
+				if (response.success) {
+					$('#ManufacturerId').append(
+						$('<option>', { value: response.id, text: response.name, selected: true })
+					);
+					$('#manufacturerSaveMsg').removeClass('d-none');
+					setTimeout(function () {
+						$('#createManufacturerModal').modal('hide');
+					}, 1200);
+					$('#ManufacturerName, #ManufacturerCountry, #ManufacturerAddress').val('');
+					$('#aiManufacturerBanner').addClass('d-none');
+					$('#aiManufacturerHint').addClass('d-none');
+				} else {
+					alert('Greška: ' + response.message);
+				}
+			},
+			error: function () {
+				alert('Greška pri čuvanju proizvođača.');
+			},
+			complete: function () {
+				$('#saveManufacturerSpinner').addClass('d-none');
+				$('#saveManufacturerBtn').prop('disabled', false);
+			}
+		});
+	});
+
+	$('#createManufacturerModal').on('hidden.bs.modal', function () {
+		$('#manufacturerSaveMsg').addClass('d-none');
+		$('#aiManufacturerBanner').addClass('d-none');
+		$('#saveManufacturerSpinner').addClass('d-none');
+		$('#saveManufacturerBtn').prop('disabled', false);
+	});
+</script>
+
+<style>
+	.cat-list, .cat-children { list-style: none; margin: 0; padding: 0; }
+	.cat-item { padding: 6px 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+	.cat-item:hover { background: #3a4f6b; color:#fff; }
+	.cat-item .cat-label { flex: 1; }
+	.cat-item .cat-toggle { color: #a0aec0; font-size: 11px; transition: transform .2s; }
+	.cat-item .cat-toggle.open { transform: rotate(90deg); display: inline-block; }
+	.cat-children { display: none; width: 100%; padding-left: 18px; }
+</style>
+<script>
+	// Kategorija — hierarchijska pretraga
+	(function () {
+		var input     = document.getElementById('dropdownCategoryInput');
+		var container = document.getElementById('categoryContainer');
+
+		function openContainer() { container.style.display = 'block'; }
+		function closeContainer() {
+			container.style.display = 'none';
+			document.querySelectorAll('.cat-children').forEach(function(el) { el.style.display = 'none'; });
+			document.querySelectorAll('.cat-toggle').forEach(function(el) { el.classList.remove('open'); });
+		}
+
+		input.addEventListener('click', function () { openContainer(); });
+		input.addEventListener('focus', function () { openContainer(); });
+
+		document.addEventListener('click', function (e) {
+			if (!container.contains(e.target) && e.target !== input) closeContainer();
+		});
+
+		input.addEventListener('input', function () {
+			var filter = this.value.toLowerCase().trim();
+			if (filter) {
+				openContainer();
+				document.querySelectorAll('.cat-item').forEach(function(el) { el.style.display = 'none'; });
+				document.querySelectorAll('.cat-children').forEach(function(el) { el.style.display = 'block'; });
+				document.querySelectorAll('.cat-item').forEach(function(el) {
+					if (el.dataset.name.toLowerCase().includes(filter)) el.style.display = 'flex';
+				});
+			} else {
+				document.querySelectorAll('.cat-item').forEach(function(el) { el.style.display = 'flex'; });
+				document.querySelectorAll('.cat-children').forEach(function(el) { el.style.display = 'none'; });
+				document.querySelectorAll('.cat-toggle').forEach(function(el) { el.classList.remove('open'); });
+			}
+		});
+
+		document.getElementById('categoryDropdownList').addEventListener('click', function (e) {
+			var item = e.target.closest('.cat-item');
+			if (!item) return;
+			e.stopPropagation();
+
+			var children = item.querySelector(':scope > .cat-children');
+			if (children) {
+				var isOpen = children.style.display === 'block';
+				children.style.display = isOpen ? 'none' : 'block';
+				var toggle = item.querySelector(':scope > .cat-toggle');
+				if (toggle) toggle.classList.toggle('open', !isOpen);
+			} else {
+				document.getElementById('SelectedCategoryId').value = item.dataset.id;
+				input.value = item.dataset.name;
+				closeContainer();
+			}
+		});
+	})();
+</script>
+
+<script>
+	// Packaging modal
+	$(document).ready(function () {
+		if ($.fn.DataTable) $('#packagingTable').DataTable();
+
+		$(document).on('click', '.select-packaging', function () {
+			$('#PackagingId').val($(this).data('id'));
+			$('#selectedPackaging').val($(this).data('display'));
+			bootstrap.Modal.getInstance(document.getElementById('packagingModal')).hide();
+		});
+
+		$('#addNewPackagingBtn').click(function () {
+			$('#newPackagingForm').toggle();
+		});
+
+		$('#saveNewPackagingBtn').click(function () {
+			$.ajax({
+				url: '/Product/CreatePackaging',
+				type: 'POST',
+				data: {
+					TypeOfPackaging: $('#newTypeOfPackaging').val(),
+					TypeOfWeight: $('#newTypeOfWeight').val(),
+					Weight: parseFloat($('#newWeight').val()),
+					TotalWeight: parseFloat($('#newTotalWeight').val()),
+					NumberOfProductsInPackaging: parseInt($('#newNumberOfProducts').val())
+				},
+				success: function (r) {
+					if (r.success) {
+						$('#PackagingId').val(r.id);
+						$('#selectedPackaging').val(r.displayText);
+						$('#packagingModal').modal('hide');
+					} else { alert('Greška pri čuvanju pakovanja.'); }
+				},
+				error: function () { alert('Greška komunikacije sa serverom.'); }
+			});
+		});
+	});
+</script>

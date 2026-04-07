@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.ReceiptHistoryPage"
+             Title="Istorija kupovina"
+             BackgroundColor="{DynamicResource AppBackground}">
+    <Grid RowDefinitions="*">
+        <ScrollView>
+            <VerticalStackLayout Padding="16" Spacing="8">
+
+                <ActivityIndicator x:Name="LoadingIndicator"
+                                   IsRunning="True"
+                                   IsVisible="True"
+                                   Color="#E63946"
+                                   HorizontalOptions="Center"
+                                   Margin="0,32,0,0"/>
+
+                <Label x:Name="EmptyLabel"
+                       Text="Još nema skenisanih računa."
+                       FontSize="14"
+                       TextColor="{DynamicResource AppTextHint}"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center"
+                       Margin="16,32"
+                       IsVisible="False"/>
+
+                <Border x:Name="ListCard"
+                        BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{DynamicResource AppBorder}"
+                        IsVisible="False">
+                    <VerticalStackLayout x:Name="ReceiptList" Spacing="0"/>
+                </Border>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

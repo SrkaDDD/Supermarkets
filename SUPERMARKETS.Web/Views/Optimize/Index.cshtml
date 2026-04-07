@@ -1,0 +1,490 @@
+@{
+    Layout = "_ConsumerLayout";
+    ViewData["Title"] = "Ušteda";
+    ViewData["ActiveNav"] = "optimize";
+    bool isAuth = User.Identity?.IsAuthenticated == true;
+}
+
+<div class="container-xl py-3" style="max-width:680px;margin:0 auto">
+
+    <!-- Tabs — Moja lista / Familija (samo za prijavljene) -->
+    <div class="list-tabs mb-3">
+        <button class="list-tab active" id="tabMoja" onclick="switchOptTab('moja')">📋 Moja lista</button>
+        @if (isAuth)
+        {
+            <button class="list-tab" id="tabFamilija" onclick="switchOptTab('familija')">👨‍👩‍👧 Familija</button>
+        }
+    </div>
+
+    <!-- ── Moja lista panel ─────────────────────────────────────────────── -->
+    <div id="panelMoja">
+
+        <!-- Builder (desktop ili ručno dodavanje) -->
+        <div id="builderCol" class="consumer-form-card mb-3">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="fw-700 small">📋 Lista kupovine</span>
+                <button class="btn p-0" style="font-size:0.75rem;color:var(--text-hint)" onclick="toggleBuilder()">
+                    <span id="builderToggleIcon">▲ sakrij</span>
+                </button>
+            </div>
+            <div id="builderBody">
+                <div class="mb-3 position-relative">
+                    <input type="text" id="productSearch" class="form-control consumer-input"
+                           placeholder="Pretraži i dodaj proizvod…" autocomplete="off" />
+                    <div id="searchDropdown" style="display:none;position:absolute;left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);z-index:200;max-height:260px;overflow-y:auto;box-shadow:var(--shadow-lg)"></div>
+                </div>
+
+                <div id="shoppingList" class="mb-3" style="min-height:40px">
+                    <div id="emptyMsg" class="text-center text-muted py-2" style="font-size:0.85rem">
+                        Lista je prazna.
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mb-2">
+                    <input type="number" id="latInput" class="form-control consumer-input"
+                           placeholder="Lat" step="0.0001" style="font-size:0.82rem" />
+                    <input type="number" id="lonInput" class="form-control consumer-input"
+                           placeholder="Lon" step="0.0001" style="font-size:0.82rem" />
+                    <button class="btn consumer-btn-outline" style="width:auto;padding:8px 10px"
+                            onclick="getLocation()" title="GPS">📍</button>
+                </div>
+
+                <button class="btn consumer-btn-primary w-100" id="optimizeBtn" onclick="runOptimize()">
+                    📊 Optimizuj kupovinu
+                </button>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="resultArea">
+            <div id="resultLoading" style="display:none" class="text-center py-4">
+                <div class="spinner-border text-danger spinner-border-sm"></div>
+                <div class="small mt-2 text-muted">Optimizujem…</div>
+            </div>
+            <div id="resultEmpty" class="text-center py-5 text-muted">
+                <div style="font-size:3rem">📊</div>
+                <h5 class="mt-3">Ušteda</h5>
+                <p class="small">Dodaj proizvode u listu pa klikni Optimizuj</p>
+            </div>
+            <div id="resultContent" style="display:none"></div>
+        </div>
+    </div>
+
+    <!-- ── Familija panel ───────────────────────────────────────────────── -->
+    @if (isAuth)
+    {
+        <div id="panelFamilija" style="display:none">
+            <div id="famResultArea">
+                <div id="famLoading" style="display:none" class="text-center py-4">
+                    <div class="spinner-border text-danger spinner-border-sm"></div>
+                    <div class="small mt-2 text-muted">Optimizujem porodičnu korpu…</div>
+                </div>
+                <div id="famEmpty" class="text-center py-5 text-muted">
+                    <div style="font-size:3rem">👨‍👩‍👧</div>
+                    <h5 class="mt-3">Porodična korpa</h5>
+                    <p class="small">Učitavam…</p>
+                </div>
+                <div id="famContent" style="display:none"></div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let listItems = [];
+let searchTimer = null;
+let _result = null;
+let _mode = 'cheapest';
+let _famResult = null;
+let _famLoaded = false;
+let _builderVisible = true;
+
+// ─── Tab switching ────────────────────────────────────────────────────────────
+function switchOptTab(tab) {
+    document.querySelectorAll('.list-tab').forEach(function(t) { t.classList.remove('active'); });
+    document.getElementById('panelMoja').style.display = tab === 'moja' ? '' : 'none';
+    var famPanel = document.getElementById('panelFamilija');
+    if (famPanel) famPanel.style.display = tab === 'familija' ? '' : 'none';
+    var activeTab = document.getElementById(tab === 'moja' ? 'tabMoja' : 'tabFamilija');
+    if (activeTab) activeTab.classList.add('active');
+
+    if (tab === 'familija' && !_famLoaded) {
+        _famLoaded = true;
+        runFamilyOptimize();
+    }
+}
+
+// ─── Builder toggle ───────────────────────────────────────────────────────────
+function toggleBuilder() {
+    _builderVisible = !_builderVisible;
+    document.getElementById('builderBody').style.display = _builderVisible ? '' : 'none';
+    document.getElementById('builderToggleIcon').textContent = _builderVisible ? '▲ sakrij' : '▼ prikaži';
+}
+
+// ─── Auto-load on page open ───────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+    // Check URL param for family mode
+    var urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('mode') === 'family') {
+        var famTab = document.getElementById('tabFamilija');
+        if (famTab) switchOptTab('familija');
+        return;
+    }
+
+    var saved = sessionStorage.getItem('optimize_list');
+    if (saved) {
+        sessionStorage.removeItem('optimize_list');
+        try {
+            JSON.parse(saved).forEach(function (item) {
+                addProduct({ productId: item.id || 0, name: item.name || '', quantity: Math.max(1, Math.round(item.qty || 1)) });
+            });
+        } catch (e) { }
+    } else {
+        // Auto-load from localStorage cart (same as MAUI: always show results when landing on this tab)
+        var cart = (typeof getLocalCart === 'function') ? getLocalCart().filter(function(x) { return x.id > 0; }) : [];
+        cart.forEach(function (item) {
+            addProduct({ productId: item.id || 0, name: item.name || '', quantity: Math.max(1, Math.round(item.qty || 1)) });
+        });
+    }
+
+    if (listItems.length) {
+        // Collapse builder on mobile — just show results
+        if (window.innerWidth < 768) {
+            document.getElementById('builderBody').style.display = 'none';
+            document.getElementById('builderToggleIcon').textContent = '▼ prikaži';
+            _builderVisible = false;
+        }
+        tryGpsAndRun();
+    }
+});
+
+function tryGpsAndRun() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function (pos) {
+                document.getElementById('latInput').value = pos.coords.latitude.toFixed(6);
+                document.getElementById('lonInput').value = pos.coords.longitude.toFixed(6);
+                runOptimize();
+            },
+            function () { runOptimize(); },
+            { timeout: 5000 }
+        );
+    } else { runOptimize(); }
+}
+
+// ─── Product search ───────────────────────────────────────────────────────────
+document.getElementById('productSearch').addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    const q = this.value.trim();
+    if (q.length < 2) { document.getElementById('searchDropdown').style.display = 'none'; return; }
+    searchTimer = setTimeout(() => searchProducts(q), 250);
+});
+document.addEventListener('click', function (e) {
+    if (!e.target.closest('#productSearch') && !e.target.closest('#searchDropdown'))
+        document.getElementById('searchDropdown').style.display = 'none';
+});
+
+async function searchProducts(q) {
+    const resp = await fetch('/Optimize/Search?q=' + encodeURIComponent(q));
+    const items = await resp.json();
+    const dd = document.getElementById('searchDropdown');
+    dd.innerHTML = '';
+    if (!items.length) { dd.innerHTML = '<div class="p-3 text-muted small">Nema rezultata</div>'; }
+    items.forEach(function (item) {
+        const div = document.createElement('div');
+        div.className = 'p-2 px-3 d-flex justify-content-between align-items-center';
+        div.style.cssText = 'cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:0.875rem';
+        div.innerHTML = '<span>' + item.displayName + '</span><span class="text-primary-red fw-600">' + (item.lowestPrice ? item.lowestPrice.toFixed(2) + ' €' : '') + '</span>';
+        div.addEventListener('mouseenter', function () { this.style.background = '#f8f9fa'; });
+        div.addEventListener('mouseleave', function () { this.style.background = ''; });
+        div.addEventListener('click', function () {
+            addProduct({ productId: item.id, name: item.displayName, quantity: 1 });
+            document.getElementById('productSearch').value = '';
+            document.getElementById('searchDropdown').style.display = 'none';
+        });
+        dd.appendChild(div);
+    });
+    dd.style.display = 'block';
+}
+
+function addProduct(item) {
+    const ex = listItems.find(function (x) { return x.productId === item.productId; });
+    if (ex) { ex.quantity++; renderList(); return; }
+    listItems.push({ productId: item.productId, name: item.name, quantity: item.quantity || 1 });
+    renderList();
+}
+
+function renderList() {
+    const container = document.getElementById('shoppingList');
+    const empty = document.getElementById('emptyMsg');
+    container.querySelectorAll('.list-item-row').forEach(function (r) { r.remove(); });
+    if (!listItems.length) { empty.style.display = ''; return; }
+    empty.style.display = 'none';
+    listItems.forEach(function (item, i) {
+        const row = document.createElement('div');
+        row.className = 'list-item-row d-flex align-items-center gap-2 mb-2 p-2 rounded';
+        row.style.background = 'var(--surface-2)';
+        row.innerHTML = '<span class="flex-grow-1 small">' + item.name + '</span>' +
+            '<div class="qty-control"><button class="qty-btn" onclick="changeQty(' + i + ',-1)">−</button><span class="qty-value">' + item.quantity + '</span><button class="qty-btn" onclick="changeQty(' + i + ',1)">+</button></div>' +
+            '<button class="btn btn-sm text-danger p-1" onclick="removeItem(' + i + ')">✕</button>';
+        container.appendChild(row);
+    });
+}
+
+function changeQty(i, d) { listItems[i].quantity = Math.max(1, (listItems[i].quantity || 1) + d); renderList(); }
+function removeItem(i) { listItems.splice(i, 1); renderList(); }
+
+function getLocation() {
+    if (!navigator.geolocation) { showToast('Lokacija nije podržana', 'error'); return; }
+    navigator.geolocation.getCurrentPosition(function (pos) {
+        document.getElementById('latInput').value = pos.coords.latitude.toFixed(6);
+        document.getElementById('lonInput').value = pos.coords.longitude.toFixed(6);
+        showToast('Lokacija preuzeta ✓');
+    }, function () { showToast('Lokacija nije dostupna', 'error'); });
+}
+
+// ─── Personal optimize ────────────────────────────────────────────────────────
+async function runOptimize() {
+    const productItems = listItems.filter(function (x) { return x.productId > 0; });
+    if (!productItems.length) {
+        document.getElementById('resultEmpty').style.display = '';
+        document.getElementById('resultContent').style.display = 'none';
+        return;
+    }
+
+    const btn = document.getElementById('optimizeBtn');
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Optimizujem…';
+    document.getElementById('resultLoading').style.display = '';
+    document.getElementById('resultEmpty').style.display = 'none';
+    document.getElementById('resultContent').style.display = 'none';
+
+    const lat = parseFloat(document.getElementById('latInput').value) || null;
+    const lon = parseFloat(document.getElementById('lonInput').value) || null;
+
+    try {
+        const resp = await fetch('/Optimize/Run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                items: productItems.map(function (x) { return { productId: x.productId, quantity: x.quantity, name: x.name }; }),
+                lat: lat, lon: lon, radiusKm: 10
+            })
+        });
+        if (!resp.ok) throw new Error(await resp.text());
+        _result = await resp.json();
+        renderPersonalResult();
+    } catch (e) {
+        showToast('Greška: ' + e.message, 'error');
+        document.getElementById('resultEmpty').style.display = '';
+    } finally {
+        document.getElementById('resultLoading').style.display = 'none';
+        btn.disabled = false; btn.innerHTML = '📊 Optimizuj kupovinu';
+    }
+}
+
+function renderPersonalResult() {
+    if (!_result) return;
+
+    const qtyMap = {};
+    listItems.forEach(function (item) { if (item.productId) qtyMap[item.productId] = item.quantity || 1; });
+
+    if (_result.noStoresInRadius) {
+        document.getElementById('resultContent').innerHTML =
+            '<div class="text-center py-5"><div style="font-size:3rem">📍</div><h6 class="mt-3">Nema prodavnica u radijusu</h6><p class="text-muted small">Pokušaj bez lokacije ili poveći radijus</p></div>';
+        document.getElementById('resultContent').style.display = '';
+        return;
+    }
+
+    const data = _mode === 'cheapest' ? _result.cheapestPerProduct : _result.minStores;
+    if (!data || !data.stores || !data.stores.length) {
+        document.getElementById('resultContent').innerHTML = '<div class="text-center py-5 text-muted"><p>Nema rezultata za odabrane proizvode.</p></div>';
+        document.getElementById('resultContent').style.display = '';
+        return;
+    }
+
+    let realTotal = 0;
+    data.stores.forEach(function (sg) {
+        (sg.items || []).forEach(function (it) { realTotal += (it.price || 0) * (qtyMap[it.productId] || 1); });
+    });
+
+    let savingsHtml = '';
+    if (_result.savingsVsSingleStore > 0.01) {
+        const baselineName = _result.savingsBaselineName || _result.singleStore?.storeName || 'najskuplja opcija';
+        savingsHtml = '<div class="text-end">' +
+            '<div style="font-size:0.8rem;opacity:0.8">Ušteda</div>' +
+            '<div style="font-size:1.5rem;font-weight:800">-' + _result.savingsVsSingleStore.toFixed(2) + ' €</div>' +
+            '<div style="font-size:0.72rem;opacity:0.75">vs ' + esc(baselineName) + '</div>' +
+            '</div>';
+    }
+
+    let missingHtml = '';
+    if (_result.missingProducts && _result.missingProducts.length)
+        missingHtml = '<div class="alert alert-warning py-2 small mt-2">⚠️ ' + _result.missingProducts.length + ' proizvod(a) nije pronađen.</div>';
+
+    const storeCards = renderStoreCards(data.stores, qtyMap);
+
+    document.getElementById('resultContent').innerHTML =
+        '<div class="d-flex gap-2 mb-3">' +
+            '<button class="btn opt-mode-btn ' + (_mode === 'cheapest' ? 'active' : '') + '" onclick="switchMode(\'cheapest\')">💰 Najjeftinije</button>' +
+            '<button class="btn opt-mode-btn ' + (_mode === 'minstores' ? 'active' : '') + '" onclick="switchMode(\'minstores\')">🏪 Manje radnji</button>' +
+        '</div>' +
+        '<div class="opt-savings-panel mb-3">' +
+            '<div><div style="font-size:0.8rem;opacity:0.8">Ukupno optimizovano</div><div style="font-size:1.6rem;font-weight:800">' + realTotal.toFixed(2) + ' €</div></div>' +
+            savingsHtml +
+        '</div>' +
+        missingHtml +
+        storeCards;
+
+    document.getElementById('resultContent').style.display = '';
+    document.getElementById('resultEmpty').style.display = 'none';
+}
+
+function switchMode(mode) { _mode = mode; renderPersonalResult(); }
+
+// ─── Family optimize ──────────────────────────────────────────────────────────
+async function runFamilyOptimize() {
+    document.getElementById('famLoading').style.display = '';
+    document.getElementById('famEmpty').style.display = 'none';
+    document.getElementById('famContent').style.display = 'none';
+
+    try {
+        const resp = await fetch('/Family/CartOptimize', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ radiusKm: 10 })
+        });
+        if (!resp.ok) { showToast('Greška', 'error'); return; }
+        _famResult = await resp.json();
+        renderFamilyResult();
+    } catch (e) {
+        showToast('Greška pri optimizaciji', 'error');
+        document.getElementById('famEmpty').style.display = '';
+    } finally {
+        document.getElementById('famLoading').style.display = 'none';
+    }
+}
+
+function renderFamilyResult() {
+    if (!_famResult) return;
+
+    if (_famResult.noStoresInRadius) {
+        document.getElementById('famContent').innerHTML =
+            '<div class="text-center py-5"><div style="font-size:3rem">📍</div><p class="mt-2 text-muted small">Nema prodavnica u radijusu.</p></div>';
+        document.getElementById('famContent').style.display = '';
+        return;
+    }
+
+    const groups = _famResult.storeGroups || [];
+    if (!groups.length) {
+        document.getElementById('famEmpty').innerHTML =
+            '<div style="font-size:3rem">🛒</div><h5 class="mt-3">Porodična korpa je prazna</h5><p class="small">Dodaj proizvode u zajedničku korpu.</p>';
+        document.getElementById('famEmpty').style.display = '';
+        return;
+    }
+
+    const total = _famResult.optimizedTotal || 0;
+    const savings = _famResult.savingsVsSingleStore || 0;
+    const singleName = _famResult.cheapestSingleStore || '';
+
+    let savingsHtml = '';
+    if (savings > 0.01) {
+        const baselineName = _famResult.savingsBaselineName || singleName || 'najskuplja opcija';
+        savingsHtml = '<div class="text-end">' +
+            '<div style="font-size:0.8rem;opacity:0.8">Ušteda</div>' +
+            '<div style="font-size:1.5rem;font-weight:800">-' + savings.toFixed(2) + ' €</div>' +
+            '<div style="font-size:0.72rem;opacity:0.75">vs ' + esc(baselineName) + '</div>' +
+            '</div>';
+    }
+
+    const qtyMapFam = {};
+    groups.forEach(function(sg) {
+        (sg.items||[]).forEach(function(it) { qtyMapFam[it.productId] = it.totalQuantity || 1; });
+    });
+
+    const storeCards = groups.map(function(sg) {
+        const itemsHtml = (sg.items||[]).map(function(it) {
+            const qty = it.totalQuantity || 1;
+            const unitPrice = it.price || 0;
+            const itemTotal = (unitPrice * qty).toFixed(2);
+            const pid = it.productId;
+            return '<div class="opt-item">' +
+                '<img src="https://api.napopustu.me/api/product/' + pid + '/photo/web" ' +
+                     'style="width:44px;height:44px;object-fit:contain;border-radius:6px;background:#f8f9fa;flex-shrink:0" ' +
+                     'onerror="this.src=\'/images/noimage.png\'" />' +
+                '<div style="flex:1;min-width:0">' +
+                    '<div class="opt-item-name">' + esc(it.productName||'') + '</div>' +
+                    '<div class="opt-item-sub">' + qty + ' kom</div>' +
+                '</div>' +
+                '<div class="opt-item-right">' +
+                    '<div style="font-size:0.78rem;color:var(--text-hint);text-align:right">' + unitPrice.toFixed(2) + ' €</div>' +
+                    '<div class="opt-item-price">' + itemTotal + ' €</div>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        return '<div class="opt-store-card">' +
+            '<div class="opt-store-header">' +
+                '<div><div class="opt-store-name">🏪 ' + esc(sg.sellerName||'') + '</div>' +
+                (sg.address ? '<div class="opt-store-addr">' + esc(sg.address) + '</div>' : '') + '</div>' +
+                '<div class="opt-store-total">' + (sg.subtotal||0).toFixed(2) + ' €</div>' +
+            '</div>' +
+            '<div class="opt-divider"></div>' +
+            itemsHtml +
+        '</div>';
+    }).join('');
+
+    document.getElementById('famContent').innerHTML =
+        '<div class="opt-savings-panel mb-3">' +
+            '<div><div style="font-size:0.8rem;opacity:0.8">Ukupno optimizovano</div><div style="font-size:1.6rem;font-weight:800">' + total.toFixed(2) + ' €</div></div>' +
+            savingsHtml +
+        '</div>' +
+        storeCards;
+    document.getElementById('famContent').style.display = '';
+    document.getElementById('famEmpty').style.display = 'none';
+}
+
+// ─── Shared store card renderer ───────────────────────────────────────────────
+function renderStoreCards(stores, qtyMap) {
+    return stores.map(function (sg) {
+        const storeTotal = (sg.items || []).reduce(function (s, it) {
+            return s + (it.price || 0) * (qtyMap[it.productId] || 1);
+        }, 0);
+        const itemsHtml = (sg.items || []).map(function (it) {
+            const qty = qtyMap[it.productId] || 1;
+            const unitPrice = it.price || 0;
+            const total = (unitPrice * qty).toFixed(2);
+            const pid = it.productId;
+            return '<div class="opt-item">' +
+                '<img src="https://api.napopustu.me/api/product/' + pid + '/photo/web" ' +
+                     'style="width:44px;height:44px;object-fit:contain;border-radius:6px;background:#f8f9fa;flex-shrink:0" ' +
+                     'onerror="this.src=\'/images/noimage.png\'" />' +
+                '<div style="flex:1;min-width:0">' +
+                    '<div class="opt-item-name">' + esc(it.productName || '') + '</div>' +
+                    '<div class="opt-item-sub">' + qty + ' kom</div>' +
+                '</div>' +
+                '<div class="opt-item-right">' +
+                    '<div style="font-size:0.78rem;color:var(--text-hint);text-align:right">' + unitPrice.toFixed(2) + ' €</div>' +
+                    '<div class="opt-item-price">' + total + ' €</div>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        return '<div class="opt-store-card">' +
+            '<div class="opt-store-header">' +
+                '<div><div class="opt-store-name">🏪 ' + esc(sg.sellerName || '') + '</div>' +
+                (sg.address ? '<div class="opt-store-addr">' + esc(sg.address) + '</div>' : '') + '</div>' +
+                '<div class="opt-store-total">' + storeTotal.toFixed(2) + ' €</div>' +
+            '</div>' +
+            '<div class="opt-divider"></div>' +
+            itemsHtml +
+        '</div>';
+    }).join('');
+}
+
+function esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+}

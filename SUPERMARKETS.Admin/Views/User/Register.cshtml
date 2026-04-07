@@ -1,0 +1,56 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Registracija";
+}
+
+<div class="container" style="max-width:440px;padding:40px 16px 80px;">
+    <div class="text-center mb-4">
+        <div style="font-size:2.5rem">🛒</div>
+        <h2 class="fw-800 mt-2">Kreiraj nalog</h2>
+        <p class="text-muted">Besplatno, bez pretplate</p>
+    </div>
+
+    @if (ViewData["Error"] != null)
+    {
+        <div class="consumer-alert consumer-alert-danger mb-3">@ViewData["Error"]</div>
+    }
+
+    <div class="consumer-form-card">
+        <form method="post" asp-action="Register">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label class="form-label fw-600 small">Ime i prezime</label>
+                <input type="text" name="name" class="form-control consumer-input"
+                       placeholder="Marko Marković" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-600 small">Email adresa</label>
+                <input type="email" name="email" class="form-control consumer-input"
+                       placeholder="vas@email.com" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-600 small">Lozinka</label>
+                <input type="password" name="password" class="form-control consumer-input"
+                       placeholder="Najmanje 6 znakova" required minlength="6" />
+            </div>
+            <div class="mb-4">
+                <label class="form-label fw-600 small">Potvrdi lozinku</label>
+                <input type="password" name="confirmPassword" class="form-control consumer-input"
+                       placeholder="••••••••" required />
+            </div>
+
+            <p class="text-muted small mb-3">
+                Registracijom prihvataš naše uslove korišćenja.
+                Dobijate <strong>100 poena</strong> dobrodošlice! ⭐
+            </p>
+
+            <button type="submit" class="btn consumer-btn-primary">Registruj se besplatno</button>
+        </form>
+    </div>
+
+    <p class="text-center text-muted mt-3 small">
+        Već imaš nalog?
+        <a asp-controller="User" asp-action="Login" class="text-primary-red fw-600">Prijavi se</a>
+    </p>
+</div>

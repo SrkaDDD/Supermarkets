@@ -1,0 +1,353 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:SUPERMARKETS.Maui.Controls"
+             xmlns:local="clr-namespace:SUPERMARKETS.Maui.Pages"
+             x:Class="SUPERMARKETS.Maui.Pages.FridgePage"
+             BackgroundColor="{DynamicResource AppBackground}">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Header -->
+        <Border Grid.Row="0"
+                BackgroundColor="{DynamicResource AppSurface}"
+                Padding="16,12">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+                <VerticalStackLayout Grid.Column="0" Spacing="2">
+                    <Label Text="🧊 Moj frižider"
+                           FontSize="18" FontAttributes="Bold"
+                           TextColor="{DynamicResource AppTextPrimary}"/>
+                    <Label x:Name="SubtitleLabel"
+                           Text="Učitavanje..."
+                           FontSize="13"
+                           TextColor="{DynamicResource AppTextHint}"/>
+                </VerticalStackLayout>
+                <Button Grid.Column="1"
+                        Text="+ Dodaj"
+                        FontSize="12"
+                        BackgroundColor="Transparent"
+                        TextColor="#4CAF50"
+                        Padding="8,0"
+                        Clicked="OnAddCustomClicked"/>
+                <Button Grid.Column="2"
+                        x:Name="ClearAllButton"
+                        Text="🗑️ Isprazni"
+                        FontSize="12"
+                        BackgroundColor="Transparent"
+                        TextColor="#E63946"
+                        Padding="8,0"
+                        IsVisible="False"
+                        Clicked="OnClearAllClicked"/>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1">
+
+            <!-- Loading -->
+            <VerticalStackLayout x:Name="LoadingView"
+                                 IsVisible="True"
+                                 VerticalOptions="Center"
+                                 HorizontalOptions="Center"
+                                 Spacing="12">
+                <ActivityIndicator IsRunning="True" Color="#E63946"
+                                   WidthRequest="40" HeightRequest="40"/>
+                <Label Text="Učitavam frižider..."
+                       FontSize="14"
+                       TextColor="{DynamicResource AppTextHint}"
+                       HorizontalOptions="Center"/>
+            </VerticalStackLayout>
+
+            <!-- Prazan -->
+            <VerticalStackLayout x:Name="EmptyView"
+                                 IsVisible="False"
+                                 VerticalOptions="Center"
+                                 HorizontalOptions="Center"
+                                 Spacing="12"
+                                 Padding="32">
+                <Label Text="🧊" FontSize="64" HorizontalOptions="Center"/>
+                <Label Text="Frižider je prazan"
+                       FontSize="18" FontAttributes="Bold"
+                       TextColor="{DynamicResource AppTextPrimary}"
+                       HorizontalOptions="Center"/>
+                <Label Text="Skeniraj račun i dodaj kupljene proizvode u frižider"
+                       FontSize="14"
+                       TextColor="{DynamicResource AppTextHint}"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center"/>
+                <Button Text="📷 Skeniraj račun"
+                        BackgroundColor="#E63946"
+                        TextColor="White"
+                        CornerRadius="8"
+                        Margin="0,8,0,0"
+                        Clicked="OnScanReceiptClicked"/>
+            </VerticalStackLayout>
+
+            <!-- Sadržaj: lista sa slikom u headeru -->
+            <Grid x:Name="ContentView" IsVisible="False">
+                <RefreshView x:Name="RefreshView" Refreshing="OnRefreshing">
+                    <CollectionView x:Name="FridgeCollection" IsGrouped="False">
+
+                        <!-- Slika frižidera u headeru — skroluje se sa listom -->
+                        <CollectionView.Header>
+                            <Grid HeightRequest="110">
+                                <Image Source="fridge_open.png"
+                                       Aspect="AspectFill"
+                                       HeightRequest="110"/>
+                                <BoxView BackgroundColor="#80000000"/>
+                                <VerticalStackLayout VerticalOptions="Center"
+                                                     HorizontalOptions="Center"
+                                                     Spacing="3">
+                                    <Label x:Name="FridgeStatsLabel"
+                                           Text="0 stavki"
+                                           FontSize="20" FontAttributes="Bold"
+                                           TextColor="White"
+                                           HorizontalOptions="Center"/>
+                                    <Label x:Name="FridgeDateLabel"
+                                           Text=""
+                                           FontSize="12"
+                                           TextColor="#CCFFFFFF"
+                                           HorizontalOptions="Center"/>
+                                </VerticalStackLayout>
+                            </Grid>
+                        </CollectionView.Header>
+
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="local:FridgeItemViewModel">
+                                <Border BackgroundColor="{DynamicResource AppSurface}"
+                                        StrokeShape="RoundRectangle 12"
+                                        Stroke="{DynamicResource AppBorder}"
+                                        StrokeThickness="1"
+                                        Margin="8,3" Padding="12,10">
+                                    <Grid RowDefinitions="Auto,Auto" RowSpacing="0">
+
+                                        <!-- Glavni red -->
+                                        <Grid Grid.Row="0"
+                                              ColumnDefinitions="56,*,Auto"
+                                              ColumnSpacing="10">
+
+                                            <!-- Foto — klik = full screen -->
+                                            <Grid Grid.Column="0"
+                                                  WidthRequest="56" HeightRequest="56"
+                                                  VerticalOptions="Center">
+                                                <Border BackgroundColor="{DynamicResource AppBackground}"
+                                                        StrokeShape="RoundRectangle 8"
+                                                        WidthRequest="56" HeightRequest="56"/>
+                                                <Image Aspect="AspectFit"
+                                                       WidthRequest="56" HeightRequest="56"
+                                                       IsVisible="{Binding HasPhoto}"
+                                                       Source="{Binding PhotoUrl}">
+                                                    <Image.GestureRecognizers>
+                                                        <TapGestureRecognizer Tapped="OnPhotoTapped"
+                                                                              CommandParameter="{Binding .}"/>
+                                                    </Image.GestureRecognizers>
+                                                </Image>
+                                                <Label Text="🥫"
+                                                       FontSize="28"
+                                                       HorizontalOptions="Center"
+                                                       VerticalOptions="Center"
+                                                       IsVisible="{Binding HasNoPhoto}"/>
+                                            </Grid>
+
+                                            <!-- Naziv — klik = expand/collapse fine buttons -->
+                                            <VerticalStackLayout Grid.Column="1"
+                                                                 Spacing="3"
+                                                                 VerticalOptions="Center">
+                                                <VerticalStackLayout.GestureRecognizers>
+                                                    <TapGestureRecognizer Tapped="OnItemTapped"
+                                                                          CommandParameter="{Binding .}"/>
+                                                </VerticalStackLayout.GestureRecognizers>
+                                                <Label Text="{Binding ProductName}"
+                                                       FontSize="13" FontAttributes="Bold"
+                                                       TextColor="{DynamicResource AppTextPrimary}"
+                                                       MaxLines="2"
+                                                       LineBreakMode="TailTruncation"/>
+                                                <Border BackgroundColor="#1A4CAF50"
+                                                        StrokeShape="RoundRectangle 4"
+                                                        Padding="5,2"
+                                                        HorizontalOptions="Start"
+                                                        IsVisible="{Binding IsMatched}">
+                                                    <Label Text="✅ prepoznat"
+                                                           FontSize="10"
+                                                           TextColor="#4CAF50"/>
+                                                </Border>
+                                            </VerticalStackLayout>
+
+                                            <!-- Stepper + brisanje -->
+                                            <VerticalStackLayout Grid.Column="2"
+                                                                 Spacing="4"
+                                                                 VerticalOptions="Center"
+                                                                 HorizontalOptions="End">
+
+                                                <HorizontalStackLayout Spacing="4"
+                                                                       HorizontalOptions="End">
+                                                    <Button Text="−"
+                                                            FontSize="15"
+                                                            WidthRequest="34" HeightRequest="34"
+                                                            MinimumWidthRequest="0"
+                                                            Padding="0"
+                                                            BackgroundColor="{DynamicResource AppBorder}"
+                                                            TextColor="{DynamicResource AppTextPrimary}"
+                                                            CornerRadius="6"
+                                                            Clicked="OnDecreaseQuantity"
+                                                            CommandParameter="{Binding .}"/>
+                                                    <Label Text="{Binding QuantityDisplay}"
+                                                           WidthRequest="54"
+                                                           FontSize="11" FontAttributes="Bold"
+                                                           TextColor="{DynamicResource AppTextPrimary}"
+                                                           HorizontalTextAlignment="Center"
+                                                           VerticalOptions="Center">
+                                                        <Label.GestureRecognizers>
+                                                            <TapGestureRecognizer Tapped="OnQuantityTapped"
+                                                                                  CommandParameter="{Binding .}"/>
+                                                        </Label.GestureRecognizers>
+                                                    </Label>
+                                                    <Button Text="+"
+                                                            FontSize="15"
+                                                            WidthRequest="34" HeightRequest="34"
+                                                            MinimumWidthRequest="0"
+                                                            Padding="0"
+                                                            BackgroundColor="#E63946"
+                                                            TextColor="White"
+                                                            CornerRadius="6"
+                                                            Clicked="OnIncreaseQuantity"
+                                                            CommandParameter="{Binding .}"/>
+                                                </HorizontalStackLayout>
+
+                                                <Label Text="↑↓ klikni za unos"
+                                                       FontSize="9"
+                                                       TextColor="{DynamicResource AppTextHint}"
+                                                       HorizontalOptions="End"/>
+                                            </VerticalStackLayout>
+
+                                        </Grid>
+
+                                        <!-- Prošireni red sa finim dugmadima (samo za g/ml/kg/l) -->
+                                        <Grid Grid.Row="1"
+                                              IsVisible="{Binding IsExpanded}"
+                                              RowDefinitions="Auto,Auto"
+                                              RowSpacing="5"
+                                              Margin="0,10,0,2">
+
+                                            <!-- Negativna dugmad -->
+                                            <Grid Grid.Row="0"
+                                                  ColumnDefinitions="*,*,*,*"
+                                                  ColumnSpacing="5">
+                                                <Button Grid.Column="0"
+                                                        Text="{Binding MinusInc4Label}"
+                                                        FontSize="11" Padding="2" HeightRequest="32"
+                                                        BackgroundColor="{DynamicResource AppBorder}"
+                                                        TextColor="{DynamicResource AppTextPrimary}"
+                                                        CornerRadius="6"
+                                                        AutomationId="4"
+                                                        Clicked="OnFineSubtract"
+                                                        CommandParameter="{Binding .}"/>
+                                                <Button Grid.Column="1"
+                                                        Text="{Binding MinusInc3Label}"
+                                                        FontSize="11" Padding="2" HeightRequest="32"
+                                                        BackgroundColor="{DynamicResource AppBorder}"
+                                                        TextColor="{DynamicResource AppTextPrimary}"
+                                                        CornerRadius="6"
+                                                        AutomationId="3"
+                                                        Clicked="OnFineSubtract"
+                                                        CommandParameter="{Binding .}"/>
+                                                <Button Grid.Column="2"
+                                                        Text="{Binding MinusInc2Label}"
+                                                        FontSize="11" Padding="2" HeightRequest="32"
+                                                        BackgroundColor="{DynamicResource AppBorder}"
+                                                        TextColor="{DynamicResource AppTextPrimary}"
+                                                        CornerRadius="6"
+                                                        AutomationId="2"
+                                                        Clicked="OnFineSubtract"
+                                                        CommandParameter="{Binding .}"/>
+                                                <Button Grid.Column="3"
+                                                        Text="{Binding MinusInc1Label}"
+                                                        FontSize="11" Padding="2" HeightRequest="32"
+                                                        BackgroundColor="{DynamicResource AppBorder}"
+                                                        TextColor="{DynamicResource AppTextPrimary}"
+                                                        CornerRadius="6"
+                                                        AutomationId="1"
+                                                        Clicked="OnFineSubtract"
+                                                        CommandParameter="{Binding .}"/>
+                                            </Grid>
+
+                                            <!-- Pozitivna dugmad -->
+                                            <Grid Grid.Row="1"
+                                                  ColumnDefinitions="*,*,*,*"
+                                                  ColumnSpacing="5">
+                                                <Button Grid.Column="0"
+                                                        Text="{Binding PlusInc1Label}"
+                                                        FontSize="11" Padding="2" HeightRequest="32"
+                                                        BackgroundColor="#1A4CAF50"
+                                                        TextColor="#4CAF50"
+                                                        CornerRadius="6"
+                                                        AutomationId="1"
+                                                        Clicked="OnFineAdd"
+                                                        CommandParameter="{Binding .}"/>
+                                                <Button Grid.Column="1"
+                                                        Text="{Binding PlusInc2Label}"
+                                                        FontSize="11" Padding="2" HeightRequest="32"
+                                                        BackgroundColor="#1A4CAF50"
+                                                        TextColor="#4CAF50"
+                                                        CornerRadius="6"
+                                                        AutomationId="2"
+                                                        Clicked="OnFineAdd"
+                                                        CommandParameter="{Binding .}"/>
+                                                <Button Grid.Column="2"
+                                                        Text="{Binding PlusInc3Label}"
+                                                        FontSize="11" Padding="2" HeightRequest="32"
+                                                        BackgroundColor="#1A4CAF50"
+                                                        TextColor="#4CAF50"
+                                                        CornerRadius="6"
+                                                        AutomationId="3"
+                                                        Clicked="OnFineAdd"
+                                                        CommandParameter="{Binding .}"/>
+                                                <Button Grid.Column="3"
+                                                        Text="{Binding PlusInc4Label}"
+                                                        FontSize="11" Padding="2" HeightRequest="32"
+                                                        BackgroundColor="#1A4CAF50"
+                                                        TextColor="#4CAF50"
+                                                        CornerRadius="6"
+                                                        AutomationId="4"
+                                                        Clicked="OnFineAdd"
+                                                        CommandParameter="{Binding .}"/>
+                                            </Grid>
+
+                                        </Grid>
+
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </RefreshView>
+            </Grid>
+
+        </Grid>
+
+        <controls:CustomTabBar Grid.Row="2"/>
+
+        <!-- Full screen foto overlay -->
+        <Grid x:Name="FullscreenOverlay"
+              Grid.Row="0" Grid.RowSpan="3"
+              IsVisible="False"
+              BackgroundColor="#EE000000">
+            <Image x:Name="FullscreenImage"
+                   Aspect="AspectFit"
+                   VerticalOptions="Center"
+                   HorizontalOptions="Center"
+                   Margin="16"/>
+            <Button Text="✕"
+                    VerticalOptions="Start"
+                    HorizontalOptions="End"
+                    Margin="16,48,16,0"
+                    BackgroundColor="Transparent"
+                    TextColor="White"
+                    FontSize="28"
+                    Clicked="OnFullscreenDismiss"/>
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnFullscreenDismiss"/>
+            </Grid.GestureRecognizers>
+        </Grid>
+
+    </Grid>
+</ContentPage>

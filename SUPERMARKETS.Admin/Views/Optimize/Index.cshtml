@@ -1,0 +1,289 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Optimizacija kupovine";
+}
+
+<div class="container-xl py-4">
+    <div class="row g-4">
+
+        <!-- Left: Shopping list builder -->
+        <div class="col-lg-5">
+            <div class="consumer-form-card">
+                <h5 class="fw-700 mb-3">📋 Moja lista kupovine</h5>
+
+                <!-- Product search -->
+                <div class="mb-3 position-relative">
+                    <input type="text" id="productSearch" class="form-control consumer-input"
+                           placeholder="Pretraži i dodaj proizvod…" autocomplete="off" />
+                    <div id="searchDropdown" class="search-dropdown" style="display:none;position:absolute;left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:var(--radius-sm);z-index:200;max-height:260px;overflow-y:auto;box-shadow:var(--shadow-lg)">
+                    </div>
+                </div>
+
+                <!-- Manual add -->
+                <div class="d-flex gap-2 mb-3">
+                    <input type="text" id="customName" class="form-control consumer-input"
+                           placeholder="ili unesi naziv ručno" style="font-size:0.85rem" />
+                    <button class="btn consumer-btn-outline" style="width:auto;white-space:nowrap;padding:8px 12px"
+                            onclick="addCustomItem()">+ Dodaj</button>
+                </div>
+
+                <!-- List -->
+                <div id="shoppingList" class="mb-3" style="min-height:100px">
+                    <div id="emptyMsg" class="text-center text-muted py-4" style="font-size:0.9rem">
+                        Lista je prazna.<br>Dodaj proizvode gore.
+                    </div>
+                </div>
+
+                <!-- Location -->
+                <div class="mb-3">
+                    <label class="form-label small fw-600">📍 Lokacija (opciono)</label>
+                    <div class="d-flex gap-2">
+                        <input type="number" id="latInput" class="form-control consumer-input"
+                               placeholder="Lat" step="0.0001" style="font-size:0.82rem" />
+                        <input type="number" id="lonInput" class="form-control consumer-input"
+                               placeholder="Lon" step="0.0001" style="font-size:0.82rem" />
+                        <button class="btn consumer-btn-outline" style="width:auto;padding:8px 10px;white-space:nowrap"
+                                onclick="getLocation()" title="Koristi moju lokaciju">📍</button>
+                    </div>
+                    <div class="text-muted mt-1" style="font-size:0.78rem">
+                        Lokacija se koristi za filtriranje obližnjih prodavnica (radijus 10 km)
+                    </div>
+                </div>
+
+                <button class="btn consumer-btn-primary" id="optimizeBtn" onclick="runOptimize()">
+                    📊 Optimizuj kupovinu
+                </button>
+            </div>
+        </div>
+
+        <!-- Right: Results -->
+        <div class="col-lg-7">
+            <div id="resultArea">
+                <!-- Initial state -->
+                <div class="text-center py-5 text-muted">
+                    <div style="font-size:3rem">📊</div>
+                    <h5 class="mt-3">Rezultati optimizacije</h5>
+                    <p class="small">Dodaj proizvode i klikni Optimizuj</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let listItems = []; // {productId, name, quantity}
+let searchTimer = null;
+
+// ─── Search ───────────────────────────────────────────────────────────────────
+document.getElementById('productSearch').addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    const q = this.value.trim();
+    if (q.length < 2) { hideDropdown(); return; }
+    searchTimer = setTimeout(() => searchProducts(q), 250);
+});
+
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('#productSearch') && !e.target.closest('#searchDropdown'))
+        hideDropdown();
+});
+
+async function searchProducts(q) {
+    const resp = await fetch(`/Optimize/Search?q=${encodeURIComponent(q)}`);
+    const items = await resp.json();
+    showDropdown(items);
+}
+
+function showDropdown(items) {
+    const dd = document.getElementById('searchDropdown');
+    dd.innerHTML = '';
+    if (!items.length) { dd.innerHTML = '<div class="p-3 text-muted small">Nema rezultata</div>'; }
+    items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'p-2 px-3 d-flex justify-content-between align-items-center';
+        div.style.cssText = 'cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:0.875rem';
+        div.innerHTML = `
+            <span>${item.displayName}</span>
+            <span class="text-primary-red fw-600">${item.lowestPrice ? item.lowestPrice.toFixed(2) + ' €' : ''}</span>
+        `;
+        div.addEventListener('mouseenter', () => div.style.background = '#f8f9fa');
+        div.addEventListener('mouseleave', () => div.style.background = '');
+        div.addEventListener('click', () => {
+            addProduct({ productId: item.id, name: item.displayName, quantity: 1 });
+            document.getElementById('productSearch').value = '';
+            hideDropdown();
+        });
+        dd.appendChild(div);
+    });
+    dd.style.display = 'block';
+}
+
+function hideDropdown() {
+    document.getElementById('searchDropdown').style.display = 'none';
+}
+
+function addCustomItem() {
+    const name = document.getElementById('customName').value.trim();
+    if (!name) return;
+    addProduct({ productId: 0, name, quantity: 1 });
+    document.getElementById('customName').value = '';
+}
+
+function addProduct(item) {
+    // Check duplicate
+    const existing = listItems.find(x => x.productId === item.productId && x.name === item.name);
+    if (existing) { existing.quantity++; renderList(); return; }
+    listItems.push({ ...item });
+    renderList();
+    showToast(`${item.name} dodano ✓`);
+}
+
+function renderList() {
+    const container = document.getElementById('shoppingList');
+    const empty = document.getElementById('emptyMsg');
+
+    if (!listItems.length) {
+        empty.style.display = '';
+        container.querySelectorAll('.list-item-row').forEach(r => r.remove());
+        return;
+    }
+    empty.style.display = 'none';
+
+    // Remove old rows
+    container.querySelectorAll('.list-item-row').forEach(r => r.remove());
+
+    listItems.forEach((item, i) => {
+        const row = document.createElement('div');
+        row.className = 'list-item-row d-flex align-items-center gap-2 mb-2 p-2 rounded-consumer';
+        row.style.background = 'var(--surface-2)';
+        row.innerHTML = `
+            <span class="flex-grow-1 small">${item.name}</span>
+            <div class="qty-control">
+                <button class="qty-btn" onclick="changeQty(${i},-1)">−</button>
+                <span class="qty-value">${item.quantity}</span>
+                <button class="qty-btn" onclick="changeQty(${i},1)">+</button>
+            </div>
+            <button class="btn btn-sm text-danger p-1" onclick="removeItem(${i})" title="Ukloni">✕</button>
+        `;
+        container.appendChild(row);
+    });
+}
+
+function changeQty(index, delta) {
+    listItems[index].quantity = Math.max(1, (listItems[index].quantity || 1) + delta);
+    renderList();
+}
+
+function removeItem(index) {
+    listItems.splice(index, 1);
+    renderList();
+}
+
+// ─── Location ─────────────────────────────────────────────────────────────────
+function getLocation() {
+    if (!navigator.geolocation) { showToast('Lokacija nije podržana', 'error'); return; }
+    navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('latInput').value = pos.coords.latitude.toFixed(6);
+        document.getElementById('lonInput').value = pos.coords.longitude.toFixed(6);
+        showToast('Lokacija preuzeta ✓');
+    }, () => showToast('Lokacija nije dostupna', 'error'));
+}
+
+// ─── Optimize ─────────────────────────────────────────────────────────────────
+async function runOptimize() {
+    if (!listItems.length) { showToast('Lista je prazna!', 'error'); return; }
+
+    const productItems = listItems.filter(x => x.productId > 0);
+    if (!productItems.length) {
+        showToast('Dodaj bar jedan proizvod iz pretrage (ne ručno unešene)', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('optimizeBtn');
+    btn.disabled = true; btn.textContent = 'Optimizujem…';
+
+    const lat = parseFloat(document.getElementById('latInput').value) || null;
+    const lon = parseFloat(document.getElementById('lonInput').value) || null;
+
+    const payload = {
+        items: productItems.map(x => ({ productId: x.productId, quantity: x.quantity, name: x.name })),
+        lat, lon, radiusKm: 10
+    };
+
+    try {
+        const resp = await fetch('/Optimize/Run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (!resp.ok) throw new Error(await resp.text());
+        const result = await resp.json();
+        renderResult(result);
+    } catch (e) {
+        showToast('Optimizacija nije uspjela: ' + e.message, 'error');
+    } finally {
+        btn.disabled = false; btn.textContent = '📊 Optimizuj kupovinu';
+    }
+}
+
+function renderResult(r) {
+    const area = document.getElementById('resultArea');
+    const strategies = [
+        { key: 'cheapestPerProduct', label: '🥇 Najjeftinije po proizvodu', desc: 'Moguće više prodavnica' },
+        { key: 'minStores', label: '🏪 Minimum prodavnica', desc: 'Manje putovanja' },
+        { key: 'singleBestStore', label: '1️⃣ Jedna prodavnica', desc: 'Najpraktičnije' }
+    ];
+
+    area.innerHTML = `<h5 class="fw-700 mb-3">📊 Rezultati optimizacije</h5>
+    <div class="accordion" id="resultAccordion">` +
+    strategies.map((s, si) => {
+        const data = r[s.key];
+        if (!data) return '';
+        return `
+        <div class="accordion-item border rounded-consumer mb-2" style="overflow:hidden">
+            <h2 class="accordion-header">
+                <button class="accordion-button ${si > 0 ? 'collapsed' : ''}" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#str${si}">
+                    <div class="w-100 d-flex justify-content-between align-items-center pe-3">
+                        <div>
+                            <div class="fw-700">${s.label}</div>
+                            <div class="text-muted" style="font-size:0.78rem">${s.desc}</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="text-primary-red fw-800 fs-5">${data.totalPrice.toFixed(2)} €</div>
+                            ${data.savingsVsCheapest ? `<div class="text-muted small">+${data.savingsVsCheapest.toFixed(2)} € više</div>` : ''}
+                        </div>
+                    </div>
+                </button>
+            </h2>
+            <div id="str${si}" class="accordion-collapse collapse ${si === 0 ? 'show' : ''}">
+                <div class="accordion-body p-3">
+                    ${(data.storeGroups || []).map(sg => `
+                        <div class="mb-3 p-3 rounded-consumer" style="background:var(--surface-2)">
+                            <div class="fw-700 mb-2">🏪 ${sg.storeName}</div>
+                            ${sg.storeAddress ? `<div class="text-muted small mb-2">📍 ${sg.storeAddress}</div>` : ''}
+                            <table class="table table-sm mb-2" style="font-size:0.85rem">
+                                ${(sg.items || []).map(it => `
+                                    <tr>
+                                        <td>${it.productName}</td>
+                                        <td class="text-end">${it.quantity}×</td>
+                                        <td class="text-end fw-600">${it.totalPrice.toFixed(2)} €</td>
+                                    </tr>
+                                `).join('')}
+                                <tr class="border-top">
+                                    <td colspan="2" class="fw-700">Ukupno</td>
+                                    <td class="text-end fw-800 text-primary-red">${sg.groupTotal.toFixed(2)} €</td>
+                                </tr>
+                            </table>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        </div>`;
+    }).join('') +
+    `</div>`;
+}
+</script>
+}

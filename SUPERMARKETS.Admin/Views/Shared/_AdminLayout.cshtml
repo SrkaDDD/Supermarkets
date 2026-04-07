@@ -1,0 +1,247 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+
+    bool isAdmin = User.IsInRole("Admin");
+    bool isManagerProduct = User.IsInRole("ManagerProduct");
+    bool isUserProduct = User.IsInRole("UserProduct");
+    bool isManagerCategory = User.IsInRole("ManagerCategory");
+    bool isUserMatchName = User.IsInRole("UserMatchName");
+    bool isUserSimilarProduct = User.IsInRole("UserSimilarProduct");
+    bool isManagerPurchases = User.IsInRole("ManagerPurchases");
+    bool isManagerCustomer = User.IsInRole("ManagerCustomer");
+    bool isManagerEmployee = User.IsInRole("ManagerEmployee");
+    bool isManagerAll = User.IsInRole("ManagerAll");
+
+    Func<string, bool> isSectionExpanded = (section) =>
+        currentController != null && currentController.Equals(section, StringComparison.OrdinalIgnoreCase);
+
+    Func<string, string, bool> isActive = (controller, action) =>
+        currentController == controller && currentAction == action;
+
+    Func<string, bool> isControllerActive = (controller) =>
+        currentController == controller;
+
+    string pageTitle = ViewData["Title"]?.ToString() ?? "Admin";
+}
+
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@pageTitle - napopustu.me Admin</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin-body">
+
+    <!-- Mobile sidebar overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar" id="adminSidebar">
+        <div class="sidebar-brand">
+            <a asp-controller="DashBoard" asp-action="Index" class="brand-link">
+                <span class="brand-logo">N</span>
+                <span class="brand-text"><b>napopustu</b><span class="brand-dot">.me</span></span>
+            </a>
+            <button class="sidebar-close-btn d-lg-none" id="sidebarCloseBtn" aria-label="Zatvori meni">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar"><i class="bi bi-person-fill"></i></div>
+                <div class="sidebar-user-info">
+                    <div class="sidebar-user-name">@User.Identity.Name</div>
+                    <div class="sidebar-user-role">@(isAdmin ? "Administrator" : "Zaposleni")</div>
+                </div>
+            </div>
+        }
+
+        <nav class="sidebar-nav">
+
+            <div class="nav-section-label">Pregled</div>
+            <a asp-controller="DashBoard" asp-action="Index"
+               class="nav-link-item @(isControllerActive("DashBoard") ? "active" : "")">
+                <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+            </a>
+
+            <div class="nav-section-label">Katalog</div>
+
+            <div class="nav-group">
+                <button class="nav-group-toggle @(!isSectionExpanded("Product") ? "collapsed" : "")"
+                        data-bs-toggle="collapse" data-bs-target="#navProduct"
+                        aria-expanded="@isSectionExpanded("Product").ToString().ToLower()">
+                    <span class="nav-group-icon"><i class="bi bi-box-seam"></i></span>
+                    <span>Proizvodi</span>
+                    <i class="bi bi-chevron-down nav-group-arrow"></i>
+                </button>
+                <div id="navProduct" class="nav-group-items collapse @(isSectionExpanded("Product") ? "show" : "")">
+                    <a asp-controller="Product" asp-action="Index" class="nav-sub-item @(isActive("Product","Index") ? "active" : "")"><i class="bi bi-list-ul"></i> Lista</a>
+                    <a asp-controller="Product" asp-action="Add" class="nav-sub-item @(isActive("Product","Add") ? "active" : "")"><i class="bi bi-plus-circle"></i> Dodaj</a>
+                    <a asp-controller="Product" asp-action="InsertPrice" class="nav-sub-item @(isActive("Product","InsertPrice") ? "active" : "")"><i class="bi bi-tag"></i> Dodaj cijenu</a>
+                    <a asp-controller="Product" asp-action="Match" class="nav-sub-item @(isActive("Product","Match") ? "active" : "")"><i class="bi bi-link-45deg"></i> Upari ime</a>
+                    <a asp-controller="Product" asp-action="Similar" class="nav-sub-item @(isActive("Product","Similar") ? "active" : "")"><i class="bi bi-intersect"></i> Slicni</a>
+                    <a asp-controller="Product" asp-action="PriceIndex" class="nav-sub-item @(isActive("Product","PriceIndex") ? "active" : "")"><i class="bi bi-graph-up"></i> Pregled cijena</a>
+                </div>
+            </div>
+
+            @if (isAdmin || isManagerCategory)
+            {
+                <div class="nav-group">
+                    <button class="nav-group-toggle @(!isSectionExpanded("Category") ? "collapsed" : "")"
+                            data-bs-toggle="collapse" data-bs-target="#navCategory"
+                            aria-expanded="@isSectionExpanded("Category").ToString().ToLower()">
+                        <span class="nav-group-icon"><i class="bi bi-folder2"></i></span>
+                        <span>Kategorije</span>
+                        <i class="bi bi-chevron-down nav-group-arrow"></i>
+                    </button>
+                    <div id="navCategory" class="nav-group-items collapse @(isSectionExpanded("Category") ? "show" : "")">
+                        <a asp-controller="Category" asp-action="Index" class="nav-sub-item @(isActive("Category","Index") ? "active" : "")"><i class="bi bi-list-ul"></i> Lista</a>
+                        <a asp-controller="Category" asp-action="Add" class="nav-sub-item @(isActive("Category","Add") ? "active" : "")"><i class="bi bi-plus-circle"></i> Nova kategorija</a>
+                        <a asp-controller="Category" asp-action="AddSubCategory" class="nav-sub-item @(isActive("Category","AddSubCategory") ? "active" : "")"><i class="bi bi-diagram-3"></i> Nova podkategorija</a>
+                        <a asp-controller="Category" asp-action="Edit" class="nav-sub-item @(isActive("Category","Edit") ? "active" : "")"><i class="bi bi-pencil"></i> Izmijeni</a>
+                    </div>
+                </div>
+            }
+
+            <div class="nav-section-label">Korisnici i Funkcije</div>
+
+            @if (isAdmin || isManagerAll || isManagerCustomer)
+            {
+                <div class="nav-group">
+                    <button class="nav-group-toggle @(!isSectionExpanded("User") ? "collapsed" : "")"
+                            data-bs-toggle="collapse" data-bs-target="#navUser"
+                            aria-expanded="@isSectionExpanded("User").ToString().ToLower()">
+                        <span class="nav-group-icon"><i class="bi bi-people"></i></span>
+                        <span>Kupci</span>
+                        <i class="bi bi-chevron-down nav-group-arrow"></i>
+                    </button>
+                    <div id="navUser" class="nav-group-items collapse @(isSectionExpanded("User") ? "show" : "")">
+                        <a asp-controller="User" asp-action="Index" class="nav-sub-item @(isActive("User","Index") ? "active" : "")"><i class="bi bi-list-ul"></i> Lista</a>
+                    </div>
+                </div>
+            }
+
+            <a asp-controller="Profile" asp-action="Index" class="nav-link-item @(isControllerActive("Profile") ? "active" : "")">
+                <i class="bi bi-person-badge"></i><span>Profil</span>
+            </a>
+            <a asp-controller="Family" asp-action="Index" class="nav-link-item @(isControllerActive("Family") ? "active" : "")">
+                <i class="bi bi-house-heart"></i><span>Porodica</span>
+            </a>
+            <a asp-controller="Fridge" asp-action="Index" class="nav-link-item @(isControllerActive("Fridge") ? "active" : "")">
+                <i class="bi bi-snow2"></i><span>Frizider</span>
+            </a>
+            <a asp-controller="Receipts" asp-action="Index" class="nav-link-item @(isControllerActive("Receipts") ? "active" : "")">
+                <i class="bi bi-receipt"></i><span>Priznanice</span>
+            </a>
+            <a asp-controller="Optimize" asp-action="Index" class="nav-link-item @(isControllerActive("Optimize") ? "active" : "")">
+                <i class="bi bi-lightning-charge"></i><span>Optimizacija</span>
+            </a>
+            <a asp-controller="Chef" asp-action="Index" class="nav-link-item @(isControllerActive("Chef") ? "active" : "")">
+                <i class="bi bi-egg-fried"></i><span>Kuhar (AI)</span>
+            </a>
+            <a asp-controller="Shop" asp-action="Index" class="nav-link-item @(isControllerActive("Shop") ? "active" : "")">
+                <i class="bi bi-shop"></i><span>Prodavnice</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <a asp-controller="Account" asp-action="Logout" class="sidebar-logout-btn">
+                <i class="bi bi-box-arrow-left"></i><span>Odjava</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="admin-main" id="adminMain">
+
+        <header class="admin-topbar">
+            <div class="topbar-left">
+                <button class="topbar-menu-btn" id="sidebarToggleBtn" aria-label="Otvori meni">
+                    <i class="bi bi-list"></i>
+                </button>
+                <nav aria-label="breadcrumb" class="d-none d-md-block">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item">
+                            <a asp-controller="DashBoard" asp-action="Index"><i class="bi bi-house"></i></a>
+                        </li>
+                        @if (!string.IsNullOrEmpty(currentController) && currentController != "DashBoard")
+                        {
+                            <li class="breadcrumb-item">@currentController</li>
+                        }
+                        @if (!string.IsNullOrEmpty(currentAction) && currentAction != "Index")
+                        {
+                            <li class="breadcrumb-item active">@currentAction</li>
+                        }
+                    </ol>
+                </nav>
+            </div>
+            <div class="topbar-right">
+                <div class="topbar-page-title d-md-none">@pageTitle</div>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="dropdown">
+                        <button class="topbar-user-btn" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="topbar-avatar"><i class="bi bi-person-fill"></i></span>
+                            <span class="d-none d-md-inline">@User.Identity.Name</span>
+                            <i class="bi bi-chevron-down d-none d-md-inline" style="font-size:0.7rem"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index"><i class="bi bi-person me-2"></i>Profil</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" asp-controller="Account" asp-action="Logout"><i class="bi bi-box-arrow-left me-2"></i>Odjava</a></li>
+                        </ul>
+                    </div>
+                }
+            </div>
+        </header>
+
+        <main class="admin-content">
+            @RenderBody()
+        </main>
+
+        <footer class="admin-footer">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>&copy; @DateTime.Now.Year <strong>napopustu.me</strong> Admin panel</span>
+                <span class="text-muted" style="font-size:0.75rem">v2025</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Mobile bottom navigation bar -->
+    <nav class="admin-bottom-nav d-lg-none">
+        <a asp-controller="DashBoard" asp-action="Index" class="bottom-nav-item @(isControllerActive("DashBoard") ? "active" : "")">
+            <i class="bi bi-speedometer2"></i><span>Home</span>
+        </a>
+        <a asp-controller="Product" asp-action="Index" class="bottom-nav-item @(isControllerActive("Product") ? "active" : "")">
+            <i class="bi bi-box-seam"></i><span>Proizvodi</span>
+        </a>
+        <a asp-controller="Product" asp-action="InsertPrice" class="bottom-nav-item @(isActive("Product","InsertPrice") ? "active" : "")">
+            <i class="bi bi-tag"></i><span>Cijena</span>
+        </a>
+        <a asp-controller="Receipts" asp-action="Index" class="bottom-nav-item @(isControllerActive("Receipts") ? "active" : "")">
+            <i class="bi bi-receipt"></i><span>Priznanice</span>
+        </a>
+        <button class="bottom-nav-item" id="mobileMenuBtn">
+            <i class="bi bi-grid-3x3-gap"></i><span>Vise</span>
+        </button>
+    </nav>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

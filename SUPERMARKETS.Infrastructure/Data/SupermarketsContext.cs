@@ -80,6 +80,8 @@ public partial class SupermarketsContext : DbContext
 
     public virtual DbSet<ProductName> ProductNames { get; set; }
 
+    public virtual DbSet<ProductNameVariant> ProductNameVariants { get; set; }
+
     public virtual DbSet<ProductNutritionalValue> ProductNutritionalValues { get; set; }
 
     public virtual DbSet<ProductPhoto> ProductPhotos { get; set; }
@@ -109,8 +111,32 @@ public partial class SupermarketsContext : DbContext
     public virtual DbSet<ViewTrazenjeProizvodaPoImenu> ViewTrazenjeProizvodaPoImenus { get; set; }
 
     public virtual DbSet<UserFridge> UserFridges { get; set; }
+
     public virtual DbSet<FridgeRecipe> FridgeRecipes { get; set; }
 
+    public DbSet<ScannedReceipt> ScannedReceipts { get; set; }
+    public DbSet<ReceiptItemMapping> ReceiptItemMappings { get; set; }
+    public DbSet<UnmatchedReceiptItem> UnmatchedReceiptItems { get; set; }
+    public DbSet<UserPoints> UserPoints { get; set; }
+    public DbSet<UserHealthProfile> UserHealthProfiles { get; set; }
+
+    public DbSet<StoreDirectoryView> StoreDirectory { get; set; }
+
+    public DbSet<Store> Stores { get; set; }
+
+    public DbSet<FamilyGroup> FamilyGroups { get; set; }
+    public DbSet<FamilyMember> FamilyMembers { get; set; }
+    public DbSet<SharedCartItem> SharedCartItems { get; set; }
+    public DbSet<UserCartItem> UserCartItems { get; set; }
+    public DbSet<UserFavorite> UserFavorites { get; set; }
+
+    // Meal planner
+    public DbSet<IngredientGroup> IngredientGroups { get; set; }
+    public DbSet<Cuisine> Cuisines { get; set; }
+    public DbSet<Meal> Meals { get; set; }
+    public DbSet<RecipeIngredient> RecipeIngredients { get; set; }
+    public DbSet<MealIngredient> MealIngredients { get; set; }
+    public DbSet<RecipeIngredientSubstitute> RecipeIngredientSubstitutes { get; set; }
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -483,6 +509,8 @@ public partial class SupermarketsContext : DbContext
             entity.Property(e => e.PackagingId).HasColumnName("PackagingID");
             entity.Property(e => e.PhotosId).HasColumnName("PhotosID");
             entity.Property(e => e.ProductNameId).HasColumnName("ProductNameID");
+            entity.Property(e => e.IsEdible).HasDefaultValue(true);
+            //entity.Property(e => e.LowestDiscountPercent).HasColumnName("LowestDiscountPercent");
 
             entity.HasOne(d => d.Category).WithMany(p => p.Products)
                 .HasForeignKey(d => d.CategoryId)
@@ -638,6 +666,21 @@ public partial class SupermarketsContext : DbContext
             entity.Property(e => e.Name7).HasMaxLength(89);
             entity.Property(e => e.Name8).HasMaxLength(89);
             entity.Property(e => e.Name9).HasMaxLength(89);
+        });
+
+        modelBuilder.Entity<ProductNameVariant>(entity =>
+        {
+            entity.ToTable("ProductNameVariant");
+
+            entity.Property(e => e.Variant).HasMaxLength(200);
+            entity.Property(e => e.NormalizedVariant)
+                .HasMaxLength(200);
+
+            entity.HasOne(d => d.ProductName)
+                .WithMany(p => p.Variants)
+                .HasForeignKey(d => d.ProductNameId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_ProductNameVariant_ProductName");
         });
 
         modelBuilder.Entity<ProductNutritionalValue>(entity =>
@@ -851,6 +894,11 @@ public partial class SupermarketsContext : DbContext
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_SimilarProducts_Product");
+
+            entity.HasOne(d => d.SimilarProductNavigation)
+          .WithMany()
+          .HasForeignKey(d => d.SimilarProductId)
+          .OnDelete(DeleteBehavior.ClientSetNull);
         });
 
         modelBuilder.Entity<SlideShow>(entity =>
@@ -898,7 +946,8 @@ public partial class SupermarketsContext : DbContext
         modelBuilder.Entity<UserFridge>(entity =>
         {
             entity.ToTable("UserFridge");
-            entity.Property(e => e.AccountId).HasColumnName("AccountID");
+            entity.Property(e => e.AccountId).HasColumnName("AccountID").IsRequired(false);
+            entity.Property(e => e.GoogleUserId).HasMaxLength(450);
             entity.Property(e => e.ProductId).HasColumnName("ProductID");
             entity.Property(e => e.AddedDate)
                 .HasColumnType("datetime")
@@ -907,6 +956,7 @@ public partial class SupermarketsContext : DbContext
             entity.Property(e => e.AddedFromQr)
                 .HasMaxLength(500)
                 .HasColumnName("AddedFromQR");
+            entity.Property(e => e.WeightType).HasMaxLength(20).IsRequired(false);
 
             entity.HasOne(d => d.Account)
                 .WithMany()
@@ -932,6 +982,198 @@ public partial class SupermarketsContext : DbContext
                 .WithMany()
                 .HasForeignKey(d => d.AccountId)
                 .OnDelete(DeleteBehavior.ClientSetNull);
+        });
+
+
+
+        modelBuilder.Entity<StoreDirectoryView>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("vStoreDirectory");
+            entity.Property(e => e.SellerLocationId).HasColumnName("SellerLocationId");
+            entity.Property(e => e.SellerId).HasColumnName("SellerId");
+            entity.Property(e => e.SellerName).HasColumnName("SellerName");
+            entity.Property(e => e.LocationId).HasColumnName("LocationId");
+            entity.Property(e => e.Address).HasColumnName("Address");
+            entity.Property(e => e.City).HasColumnName("City");
+            entity.Property(e => e.Longitude).HasColumnName("Longitude");
+            entity.Property(e => e.Latitude).HasColumnName("Latitude");
+            entity.Property(e => e.StoreId).HasColumnName("StoreId");
+            entity.Property(e => e.PoslovnaJedinica).HasColumnName("PoslovnaJedinica");
+            entity.Property(e => e.StoreName).HasColumnName("StoreName");
+        });
+
+
+        modelBuilder.Entity<Store>(entity =>
+        {
+            entity.ToTable("Store");
+
+            entity.Property(e => e.SellerId).HasColumnName("SellerID");
+            entity.Property(e => e.LocationId).HasColumnName("LocationID");
+            entity.Property(e => e.StoreName).HasMaxLength(150);
+            entity.Property(e => e.StoreType).HasMaxLength(50);
+            entity.Property(e => e.ExternalSource).HasMaxLength(100);
+            entity.Property(e => e.ExternalStoreCode).HasMaxLength(100);
+            entity.Property(e => e.WorkingTime).HasMaxLength(100);
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.Property(e => e.PoslovnaJedinica).HasMaxLength(50);
+
+            entity.HasOne(d => d.Seller)
+                .WithMany()
+                .HasForeignKey(d => d.SellerId)
+                .HasConstraintName("FK_Store_Seller");
+
+            entity.HasOne(d => d.Location)
+                .WithMany()
+                .HasForeignKey(d => d.LocationId)
+                .IsRequired(false)  // ← dodaj ovo
+                .HasConstraintName("FK_Store_Location");
+        });
+
+
+        // ── FamilyGroup ──────────────────────────────────────────────────────
+        modelBuilder.Entity<FamilyGroup>(e =>
+        {
+            e.ToTable("FamilyGroup");
+            e.HasKey(x => x.Id);
+
+            e.Property(x => x.Name).HasMaxLength(50).IsRequired();
+            e.Property(x => x.OwnerId).HasMaxLength(450).IsRequired();
+            e.Property(x => x.InviteCode).HasMaxLength(12).IsRequired();
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("GETDATE()");
+            e.Property(x => x.IsActive).HasDefaultValue(true);
+
+            e.HasIndex(x => x.InviteCode).IsUnique();
+        });
+
+        // ── FamilyMember ─────────────────────────────────────────────────────
+        modelBuilder.Entity<FamilyMember>(e =>
+        {
+            e.ToTable("FamilyMember");
+            e.HasKey(x => x.Id);
+
+            e.Property(x => x.UserId).HasMaxLength(450).IsRequired();
+            e.Property(x => x.Nickname).HasMaxLength(30);
+            e.Property(x => x.Role).HasMaxLength(10).HasDefaultValue("member");
+            e.Property(x => x.JoinedAt).HasDefaultValueSql("GETDATE()");
+
+            // Jedan korisnik — jedna grupa
+            e.HasIndex(x => x.UserId).IsUnique();
+
+            e.HasOne(x => x.FamilyGroup)
+             .WithMany(g => g.Members)
+             .HasForeignKey(x => x.FamilyGroupId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ── SharedCartItem ───────────────────────────────────────────────────
+        modelBuilder.Entity<SharedCartItem>(e =>
+        {
+            e.ToTable("SharedCartItem");
+            e.HasKey(x => x.Id);
+
+            e.Property(x => x.AddedByUserId).HasMaxLength(450).IsRequired();
+            e.Property(x => x.Quantity).HasColumnType("decimal(6,2)").HasDefaultValue(1m);
+            e.Property(x => x.AddedAt).HasDefaultValueSql("GETDATE()");
+            e.Property(x => x.Note).HasMaxLength(100);
+
+            e.HasOne(x => x.FamilyGroup)
+             .WithMany(g => g.CartItems)
+             .HasForeignKey(x => x.FamilyGroupId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasOne(x => x.Product)
+             .WithMany()
+             .HasForeignKey(x => x.ProductId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+        });
+
+        // ── UserCartItem ──────────────────────────────────────────────────────
+        modelBuilder.Entity<UserCartItem>(e =>
+        {
+            e.ToTable("UserCartItem");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.UserId, x.ProductId }).IsUnique();
+            e.Property(x => x.UserId).HasMaxLength(450).IsRequired();
+            e.Property(x => x.ProductName).HasMaxLength(300).IsRequired();
+            e.Property(x => x.Quantity).HasColumnType("decimal(10,3)");
+            e.Property(x => x.UpdatedAt).HasDefaultValueSql("GETDATE()");
+
+            e.HasOne(x => x.Product)
+             .WithMany()
+             .HasForeignKey(x => x.ProductId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ── Meal Planner ─────────────────────────────────────────────────────────
+
+        modelBuilder.Entity<Cuisine>(e =>
+        {
+            e.ToTable("Cuisine");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).HasMaxLength(100).IsRequired();
+            e.Property(x => x.CuisineKey).HasMaxLength(50).IsRequired();
+            e.HasIndex(x => x.CuisineKey).IsUnique();
+        });
+
+        modelBuilder.Entity<Meal>(e =>
+        {
+            e.ToTable("Meal");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            e.Property(x => x.MealType).HasMaxLength(30).IsRequired();
+            e.Property(x => x.Description).HasMaxLength(500);
+            e.Property(x => x.ImagePath).HasMaxLength(300);
+
+            e.HasOne(x => x.Cuisine)
+             .WithMany(c => c.Meals)
+             .HasForeignKey(x => x.CuisineId)
+             .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RecipeIngredient>(e =>
+        {
+            e.ToTable("RecipeIngredient");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).HasMaxLength(150).IsRequired();
+            e.Property(x => x.Unit).HasMaxLength(20).IsRequired();
+            e.HasIndex(x => x.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<MealIngredient>(e =>
+        {
+            e.ToTable("MealIngredient");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Amount).HasColumnType("decimal(8,2)");
+
+            e.HasOne(x => x.Meal)
+             .WithMany(m => m.MealIngredients)
+             .HasForeignKey(x => x.MealId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasOne(x => x.RecipeIngredient)
+             .WithMany(i => i.MealIngredients)
+             .HasForeignKey(x => x.RecipeIngredientId)
+             .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RecipeIngredientSubstitute>(e =>
+        {
+            e.ToTable("RecipeIngredientSubstitute");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Note).HasMaxLength(300);
+
+            e.HasOne(x => x.Ingredient)
+             .WithMany(i => i.Substitutes)
+             .HasForeignKey(x => x.IngredientId)
+             .OnDelete(DeleteBehavior.Restrict);
+
+            e.HasOne(x => x.SubstituteIngredient)
+             .WithMany()
+             .HasForeignKey(x => x.SubstituteIngredientId)
+             .OnDelete(DeleteBehavior.Restrict);
         });
 
         OnModelCreatingPartial(modelBuilder);

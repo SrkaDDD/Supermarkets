@@ -1,0 +1,45 @@
+﻿@{
+    ViewData["Title"] = "Pregled cijene proizvoda";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@using SUPERMARKETS.Admin.Models.ViewModels
+@model PriceIndexViewModel
+
+<h2>Cijene za @Model.ProductName</h2>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Prodavac</th>
+            <th>Regularna cijena</th>
+            <th>Nova cijena</th>
+            <th>Važi od</th>
+            <th>Važi do</th>
+            <th>Akcije</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var price in Model.Prices)
+        {
+            <tr>
+                <td>@price.Seller?.Name</td> <!-- Only if you included Seller info -->
+                <td>@price.RegularPrice?.ToString("N2")</td>
+                <td>@price.Price.ToString("N2")</td>
+                <td>@price.StartPriceValidity?.ToString("dd.MM.yyyy")</td>
+                <td>@price.EndPriceValidity?.ToString("dd.MM.yyyy")</td>
+                <td>
+                    <a asp-controller="Product" asp-action="EditPrice" asp-route-id="@price.Id" class="btn btn-warning btn-sm">Izmijeni</a>
+                    <form asp-action="DeletePrice" method="post" style="display:inline;">
+                        <input type="hidden" name="id" value="@price.Id" />
+                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Da li ste sigurni da želite obrisati cijenu?');">Obriši</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<a asp-action="Index" asp-route-page="@Model.ReturnPage" asp-route-scrollToId="@Model.ReturnProductId" class="btn btn-secondary">
+    Nazad na proizvode
+</a>

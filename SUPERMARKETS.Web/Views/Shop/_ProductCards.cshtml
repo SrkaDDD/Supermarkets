@@ -1,0 +1,107 @@
+@model List<SUPERMARKETS.Web.Models.Dto.ProductDto>
+@{
+    var isAdult = ViewBag.IsAdult as bool? ?? false;
+}
+@foreach (var p in Model)
+{
+    var prices = p.Prices.Any() ? p.Prices.Take(3).ToList() : new();
+    var blocked = p.IsAgeRestricted && !isAdult;
+    <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+        <div class="product-card position-relative h-100 d-flex flex-column">
+            @if (p.HasDiscount)
+            {
+                <span class="discount-badge">-@p.LowestDiscountPercent?.ToString("0")%</span>
+            }
+            @if (blocked)
+            {
+                <div class="age-gate-overlay">
+                    <div class="age-gate-icon">🔞</div>
+                    <div class="age-gate-text">Samo za punoljetne osobe</div>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a href="/profile" class="age-gate-link">Upiši datum rođenja</a>
+                    }
+                    else
+                    {
+                        <a href="/member/login" class="age-gate-link">Prijavi se</a>
+                    }
+                </div>
+            }
+            <a asp-controller="Shop" asp-action="Product" asp-route-id="@p.Id"
+               class="d-block @(blocked ? "age-gate-blur" : "")" style="text-decoration:none"
+               tabindex="@(blocked ? "-1" : "0")" aria-hidden="@(blocked ? "true" : "false")">
+                <img src="@p.PhotoUrl" class="product-card-img" alt="@(blocked ? "" : p.DisplayName)"
+                     onerror="this.src='/images/noimage.png'" loading="lazy" />
+            </a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <button class="fav-btn" data-product-id="@p.Id"
+                        onclick="toggleFavorite(@p.Id, this); event.stopPropagation()"
+                        title="Dodaj u omiljene">
+                    🤍
+                </button>
+            }
+            <div class="product-card-body d-flex flex-column flex-grow-1">
+                <a asp-controller="Shop" asp-action="Product" asp-route-id="@p.Id"
+                   class="product-card-name text-decoration-none text-dark @(blocked ? "age-gate-blur" : "")">
+                    @(blocked ? "— sadržaj ograničen —" : p.DisplayName)
+                </a>
+
+                <div class="seller-prices mt-1 @(blocked ? "age-gate-blur" : "")">
+                    @if (prices.Any())
+                    {
+                        @foreach (var sp in prices)
+                        {
+                            <div class="seller-price-row">
+                                <img src="/images/sellers/@(sp.SellerId).svg"
+                                     class="seller-logo" alt="@sp.SellerName"
+                                     onerror="this.style.display='none'" />
+                                <span class="sp-price">@sp.Price.ToString("0.00") €</span>
+                                @if (sp.HasDiscount)
+                                {
+                                    <span class="sp-old">@sp.RegularPrice!.Value.ToString("0.00") €</span>
+                                }
+                            </div>
+                        }
+                    }
+                    else if (p.LowestPrice.HasValue)
+                    {
+                        <div class="seller-price-row">
+                            @if (p.SellerName != null)
+                            {
+                                <span class="sp-name">@p.SellerName</span>
+                            }
+                            <span class="sp-price">@p.LowestPrice.Value.ToString("0.00") €</span>
+                            @if (p.RegularPrice.HasValue && p.RegularPrice > p.LowestPrice)
+                            {
+                                <span class="sp-old">@p.RegularPrice.Value.ToString("0.00") €</span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="text-muted" style="font-size:0.78rem">Cijena N/A</span>
+                    }
+                </div>
+
+                <div class="mt-auto pt-2">
+                    <div class="card-qty-row">
+                        <button class="qty-btn qty-minus"
+                                onclick="changeQty(@p.Id, -1, this, @p.NaMjeru.ToString().ToLower()); event.stopPropagation()">−</button>
+                        <span class="qty-display" id="qty-@p.Id">0</span>
+                        <button class="qty-btn qty-plus"
+                                onclick="changeQty(@p.Id, 1, this, @p.NaMjeru.ToString().ToLower()); showToast('Dodano ✓'); event.stopPropagation()">+</button>
+                    </div>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <button class="card-family-btn"
+                                onclick="addToFamilyCart(@p.Id, '@Html.Raw(p.DisplayName?.Replace("'", "\\'") ?? "")'); event.stopPropagation()"
+                                title="Dodaj u porodičnu korpu">
+                            👨‍👩‍👧 + familija
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}

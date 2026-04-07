@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:SUPERMARKETS.Maui.Pages"
+             x:Class="SUPERMARKETS.Maui.Pages.AddToFridgePage"
+             BackgroundColor="{DynamicResource AppBackground}">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+        <!-- Header -->
+        <Border Grid.Row="0"
+                BackgroundColor="{DynamicResource AppSurface}"
+                Padding="16,12">
+            <Grid ColumnDefinitions="*,Auto">
+                <VerticalStackLayout Grid.Column="0" Spacing="2">
+                    <Label Text="🧊 Dodaj u frižider"
+                           FontSize="18" FontAttributes="Bold"
+                           TextColor="{DynamicResource AppTextPrimary}"/>
+                    <Label x:Name="SubtitleLabel"
+                           Text="Odaberi šta želiš da dodaš"
+                           FontSize="13"
+                           TextColor="{DynamicResource AppTextHint}"/>
+                </VerticalStackLayout>
+                <!-- AI loading indicator -->
+                <ActivityIndicator x:Name="AiLoadingIndicator"
+                                   Grid.Column="1"
+                                   IsRunning="False"
+                                   IsVisible="False"
+                                   Color="#E63946"
+                                   WidthRequest="30"
+                                   HeightRequest="30"/>
+            </Grid>
+        </Border>
+
+        <!-- AI status banner -->
+        <Border x:Name="AiBanner"
+                Grid.Row="1"
+                BackgroundColor="#1A4CAF50"
+                Padding="12,8"
+                IsVisible="False">
+            <Label x:Name="AiBannerLabel"
+                   Text="🤖 AI analizira stavke..."
+                   FontSize="13"
+                   TextColor="#4CAF50"
+                   HorizontalOptions="Center"/>
+        </Border>
+
+        <!-- Lista stavki -->
+        <CollectionView x:Name="ItemsCollection"
+                        Grid.Row="2"
+                        Margin="8,8">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="local:FridgeSelectionItem">
+                    <Border BackgroundColor="{DynamicResource AppSurface}"
+                            StrokeShape="RoundRectangle 8"
+                            Margin="0,3" Padding="12,10">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+
+                            <!-- Checkbox -->
+                            <Border Grid.Column="0"
+                                    WidthRequest="28" HeightRequest="28"
+                                    StrokeShape="RoundRectangle 6"
+                                    Stroke="#E63946"
+                                    StrokeThickness="2"
+                                    BackgroundColor="{Binding CheckboxColor}"
+                                    VerticalOptions="Center">
+                                <Label Text="✓"
+                                       FontSize="16" FontAttributes="Bold"
+                                       TextColor="White"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center"
+                                       IsVisible="{Binding IsSelected}"/>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnItemToggled"
+                                                          CommandParameter="{Binding .}"/>
+                                </Border.GestureRecognizers>
+                            </Border>
+
+                            <!-- Naziv i info -->
+                            <VerticalStackLayout Grid.Column="1" Spacing="2"
+                                                 VerticalOptions="Center">
+                                <Label Text="{Binding NazivStavke}"
+                                       FontSize="13" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"
+                                       MaxLines="2"
+                                       LineBreakMode="TailTruncation"/>
+                                <HorizontalStackLayout Spacing="8">
+                                    <Label Text="{Binding Quantity, StringFormat='{0} kom'}"
+                                           FontSize="11"
+                                           TextColor="{DynamicResource AppTextHint}"/>
+                                    <Label Text="{Binding IsEdibleLabel}"
+                                           FontSize="11"
+                                           TextColor="{Binding IsEdibleColor}"/>
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+
+                            <!-- Količina stepper -->
+                            <Grid Grid.Column="2"
+                                  ColumnDefinitions="Auto,Auto,Auto"
+                                  ColumnSpacing="4"
+                                  VerticalOptions="Center">
+                                <Button Grid.Column="0"
+                                        Text="−"
+                                        FontSize="16"
+                                        WidthRequest="32" HeightRequest="32"
+                                        Padding="0"
+                                        BackgroundColor="{DynamicResource AppBorder}"
+                                        TextColor="{DynamicResource AppTextPrimary}"
+                                        CornerRadius="6"
+                                        Clicked="OnDecreaseQuantity"
+                                        CommandParameter="{Binding .}"/>
+                                <Label Grid.Column="1"
+                                       Text="{Binding Quantity}"
+                                       FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"
+                                       WidthRequest="30"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center"
+                                       HorizontalTextAlignment="Center"/>
+                                <Button Grid.Column="2"
+                                        Text="+"
+                                        FontSize="16"
+                                        WidthRequest="32" HeightRequest="32"
+                                        Padding="0"
+                                        BackgroundColor="{DynamicResource AppBorder}"
+                                        TextColor="{DynamicResource AppTextPrimary}"
+                                        CornerRadius="6"
+                                        Clicked="OnIncreaseQuantity"
+                                        CommandParameter="{Binding .}"/>
+                            </Grid>
+
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Dugmad -->
+        <Grid Grid.Row="3" ColumnDefinitions="*,*"
+              Padding="8" ColumnSpacing="8"
+              BackgroundColor="{DynamicResource AppSurface}">
+            <Button Grid.Column="0"
+                    Text="Preskoči"
+                    BackgroundColor="{DynamicResource AppBorder}"
+                    TextColor="{DynamicResource AppTextPrimary}"
+                    CornerRadius="8"
+                    Clicked="OnSkipClicked"/>
+            <Button Grid.Column="1"
+                    x:Name="AddButton"
+                    Text="🧊 Dodaj u frižider"
+                    BackgroundColor="#E63946"
+                    TextColor="White"
+                    CornerRadius="8"
+                    Clicked="OnAddToFridgeClicked"/>
+        </Grid>
+
+    </Grid>
+</ContentPage>

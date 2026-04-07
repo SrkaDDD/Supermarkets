@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.AlternativesPopupPage"
+             BackgroundColor="#80000000"
+             Shell.NavBarIsVisible="False">
+
+    <Grid>
+        <!-- Backdrop tap za zatvaranje -->
+        <BoxView Color="Transparent">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackdropTapped"/>
+            </BoxView.GestureRecognizers>
+        </BoxView>
+
+        <!-- Panel odozdo -->
+        <Border BackgroundColor="{DynamicResource AppSurface}"
+                VerticalOptions="End"
+                StrokeShape="RoundRectangle 20,20,0,0"
+                Padding="0,0,0,24">
+            <VerticalStackLayout Spacing="0">
+
+                <!-- Handle -->
+                <BoxView Color="{DynamicResource AppBorder}"
+                         HeightRequest="4" WidthRequest="40"
+                         HorizontalOptions="Center"
+                         CornerRadius="2"
+                         Margin="0,12,0,0"/>
+
+                <!-- Naslov -->
+                <Label x:Name="TitleLabel"
+                       FontSize="15" FontAttributes="Bold"
+                       TextColor="{DynamicResource AppTextPrimary}"
+                       Margin="20,16,20,4"/>
+
+                <Label x:Name="SubtitleLabel"
+                       FontSize="12"
+                       TextColor="{DynamicResource AppTextSecondary}"
+                       Margin="20,0,20,12"/>
+
+                <BoxView Color="{DynamicResource AppBorder}" HeightRequest="1" Margin="0,0,0,8"/>
+
+                <!-- Lista alternativa -->
+                <CollectionView x:Name="AltsCollection"
+                                MaximumHeightRequest="420"
+                                Margin="0,4,0,0">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Border BackgroundColor="{DynamicResource AppBackground}"
+                                    Margin="12,4" Padding="12"
+                                    StrokeShape="RoundRectangle 10"
+                                    Stroke="{DynamicResource AppBorder}"
+                                    StrokeThickness="1">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        CommandParameter="{Binding .}"
+                                        Tapped="OnAlternativeTapped"/>
+                                </Border.GestureRecognizers>
+                                <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12">
+                                    <!-- Slika -->
+                                    <Border Grid.Column="0"
+                                            StrokeShape="RoundRectangle 8"
+                                            BackgroundColor="{DynamicResource AppSurface}"
+                                            WidthRequest="56" HeightRequest="56">
+                                        <Image Source="{Binding PhotoUrl}"
+                                               Aspect="AspectFit"
+                                               WidthRequest="48" HeightRequest="48"
+                                               HorizontalOptions="Center"
+                                               VerticalOptions="Center"/>
+                                    </Border>
+                                    <!-- Info -->
+                                    <VerticalStackLayout Grid.Column="1"
+                                                         VerticalOptions="Center" Spacing="3">
+                                        <Label Text="{Binding Name}" FontSize="13"
+                                               TextColor="{DynamicResource AppTextPrimary}"
+                                               MaxLines="2" LineBreakMode="TailTruncation"/>
+                                        <Label Text="{Binding PricePer1000Text}"
+                                               FontSize="11"
+                                               TextColor="{DynamicResource AppTextSecondary}"
+                                               IsVisible="{Binding HasPricePer1000}"/>
+                                    </VerticalStackLayout>
+                                    <!-- Cijena + ušteda -->
+                                    <VerticalStackLayout Grid.Column="2"
+                                                         VerticalOptions="Center"
+                                                         HorizontalOptions="End" Spacing="2">
+                                        <Label Text="{Binding PriceText}"
+                                               FontSize="15" FontAttributes="Bold"
+                                               TextColor="#E63946"
+                                               HorizontalOptions="End"/>
+                                        <Label Text="{Binding SavingsText}"
+                                               FontSize="11" FontAttributes="Bold"
+                                               TextColor="#4CAF50"
+                                               HorizontalOptions="End"/>
+                                    </VerticalStackLayout>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <!-- Odustani -->
+                <Button Text="Odustani"
+                        BackgroundColor="{DynamicResource AppBorder}"
+                        TextColor="{DynamicResource AppTextPrimary}"
+                        CornerRadius="8" Margin="12,8,12,0"
+                        Clicked="OnCancelClicked"/>
+            </VerticalStackLayout>
+        </Border>
+    </Grid>
+</ContentPage>

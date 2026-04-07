@@ -1,0 +1,93 @@
+@model SUPERMARKETS.Admin.Models.Dto.PointsDto?
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Poeni i nagrade";
+}
+
+<div class="container-xl py-4" style="max-width:600px;margin:0 auto">
+    <div class="section-title mb-1">⭐ Poeni i nagrade</div>
+    <div class="section-subtitle mb-4">Zaradite poene i koristite ih za AI recepte</div>
+
+    <!-- Balance card -->
+    <div class="consumer-form-card text-center mb-4" style="background:linear-gradient(135deg,#E63946,#c1121f);color:white">
+        <div style="font-size:0.9rem;opacity:0.8;margin-bottom:4px">Tvoj balans</div>
+        <div style="font-size:3rem;font-weight:800">@(Model?.Balance ?? 0) ⭐</div>
+        <div style="font-size:0.85rem;opacity:0.8">poena</div>
+    </div>
+
+    <!-- How to earn -->
+    <div class="consumer-form-card mb-3">
+        <h6 class="fw-700 mb-3">Kako zaraditi poene?</h6>
+        <div class="d-flex align-items-center gap-3 mb-2">
+            <div style="font-size:1.5rem">📱</div>
+            <div>
+                <div class="fw-600 small">Sken računa (u mobilnoj aplikaciji)</div>
+                <div class="text-muted" style="font-size:0.78rem">Svaki skinovani račun donosi poene</div>
+            </div>
+            <div class="ms-auto fw-700 text-primary-red">+bodovi</div>
+        </div>
+        <div class="d-flex align-items-center gap-3 mb-2">
+            <div style="font-size:1.5rem">🆕</div>
+            <div>
+                <div class="fw-600 small">Registracija</div>
+                <div class="text-muted" style="font-size:0.78rem">Dobrodošlica bonus</div>
+            </div>
+            <div class="ms-auto fw-700 text-primary-red">+100</div>
+        </div>
+    </div>
+
+    <!-- How to spend -->
+    <div class="consumer-form-card mb-3">
+        <h6 class="fw-700 mb-3">Kako koristiti poene?</h6>
+        <div class="d-flex align-items-center gap-3 mb-2">
+            <div style="font-size:1.5rem">👨‍🍳</div>
+            <div>
+                <div class="fw-600 small">Ručak / Večera</div>
+                <div class="text-muted" style="font-size:0.78rem">AI generisanje recepta</div>
+            </div>
+            <div class="ms-auto fw-700 text-primary-red">3 ⭐</div>
+        </div>
+        <div class="d-flex align-items-center gap-3 mb-2">
+            <div style="font-size:1.5rem">☀️</div>
+            <div>
+                <div class="fw-600 small">Doručak</div>
+                <div class="text-muted" style="font-size:0.78rem">AI generisanje recepta</div>
+            </div>
+            <div class="ms-auto fw-700 text-primary-red">2 ⭐</div>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            <div style="font-size:1.5rem">🔄</div>
+            <div>
+                <div class="fw-600 small">Re-roll recepta</div>
+                <div class="text-muted" style="font-size:0.78rem">Drugi i treći put</div>
+            </div>
+            <div class="ms-auto fw-700 text-primary-red">2 / 1 ⭐</div>
+        </div>
+    </div>
+
+    <!-- Transaction history -->
+    @if (Model?.Transactions?.Any() == true)
+    {
+        <div class="consumer-form-card">
+            <h6 class="fw-700 mb-3">Istorija transakcija</h6>
+            @foreach (var t in Model.Transactions.OrderByDescending(x => x.CreatedAt).Take(20))
+            {
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <div>
+                        <div class="small fw-600">@t.Description</div>
+                        <div class="text-muted" style="font-size:0.72rem">
+                            @t.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                        </div>
+                    </div>
+                    <div class="fw-700 @(t.Amount >= 0 ? "text-success" : "text-danger")">
+                        @(t.Amount >= 0 ? "+" : "")@t.Amount ⭐
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="mt-3 text-center">
+        <a asp-action="Index" class="text-muted small">← Nazad na profil</a>
+    </div>
+</div>

@@ -1,0 +1,121 @@
+@{
+    ViewData["Title"] = "Kategorije";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<section class="content-header">
+    <h1>Lista kategorija</h1>
+</section>
+
+<section class="content">
+
+    @if (TempData["error"] != null)
+    {
+        <div class="row">
+            <div class="col-xs-12">
+                <div class="alert alert-danger alert-dismissible">
+                    <h4><i class="icon fa fa-ban"></i> Greška</h4>
+                    Brisanje nije uspjelo!
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box">
+                <div class="box-header d-flex justify-content-between align-items-center">
+                    <h3 class="box-title">Kategorije</h3>
+                    <a asp-controller="Category" asp-action="Add" class="btn btn-primary btn-sm">+ Dodaj kategoriju</a>
+                </div>
+
+                <div class="box-body">
+                    <table id="categoryTable" class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>Id</th>
+                                <th>Naziv</th>
+                                <th>Status</th>
+                                <th>Roditeljska</th>
+                                <th>Akcija</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var category in ViewBag.categories)
+                            {
+                                <tr>
+                                    <td>@category.Id</td>
+                                    <td><b>@category.Name</b></td>
+                                    <td>@(category.Status ? "Aktivna" : "Neaktivna")</td>
+                                    <td>@(category.Parent == null ? "" : category.Parent.Name)</td>
+                                    <td>
+                                        <a asp-controller="Category" asp-action="Edit" asp-route-id="@category.Id" class="btn btn-xs btn-warning">Izmijeni</a>
+                                        @if (category.InverseParent != null && category.InverseParent.Count == 0)
+                                        {
+                                            <form method="post" asp-controller="Category" asp-action="Delete" asp-route-id="@category.Id"
+                                                  style="display:inline"
+                                                  onsubmit="return confirm('Obrisati kategoriju @category.Name?')">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-xs btn-danger">Obriši</button>
+                                            </form>
+                                        }
+                                        <a asp-controller="Category" asp-action="AddSubCategory" asp-route-id="@category.Id" class="btn btn-xs btn-info">+ Podkategorija</a>
+                                    </td>
+                                </tr>
+                                if (category.InverseParent != null && category.InverseParent.Count != 0)
+                                {
+                                    foreach (var subCategory in category.InverseParent)
+                                    {
+                                        <tr>
+                                            <td>@subCategory.Id</td>
+                                            <td>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@subCategory.Name</td>
+                                            <td>@(subCategory.Status ? "Aktivna" : "Neaktivna")</td>
+                                            <td>@subCategory.Parent.Name</td>
+                                            <td>
+                                                <a asp-controller="Category" asp-action="Edit" asp-route-id="@subCategory.Id" class="btn btn-xs btn-warning">Izmijeni</a>
+                                                <form method="post" asp-controller="Category" asp-action="Delete" asp-route-id="@subCategory.Id"
+                                                      style="display:inline"
+                                                      onsubmit="return confirm('Obrisati kategoriju @subCategory.Name?')">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="btn btn-xs btn-danger">Obriši</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th>Id</th>
+                                <th>Naziv</th>
+                                <th>Status</th>
+                                <th>Roditeljska</th>
+                                <th>Akcija</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</section>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" />
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+       $('#categoryTable').DataTable({
+            'paging': true,
+            'lengthChange': false,
+            'searching': false,
+            'ordering': true,
+            'info': true,
+            'autoWidth': false
+        });
+    });
+</script>

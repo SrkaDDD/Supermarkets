@@ -1,0 +1,112 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.LoginPage"
+             Title="Prijava"
+             BackgroundColor="{DynamicResource AppBackground}">
+    <ScrollView>
+        <VerticalStackLayout Padding="32" Spacing="16" VerticalOptions="Center">
+            <Label Text="napopustu.me"
+                   FontSize="32"
+                   FontAttributes="Bold"
+                   TextColor="#E63946"
+                   HorizontalOptions="Center"
+                   Margin="0,0,0,16"/>
+
+            <!-- Apple dugme — samo na iOS -->
+            <Border BackgroundColor="Black"
+                    StrokeShape="RoundRectangle 8"
+                    Stroke="Transparent"
+                    StrokeThickness="0"
+                    HeightRequest="52"
+                    IsVisible="{OnPlatform iOS=True, Default=False}">
+                <Grid ColumnDefinitions="52,*,52">
+                    <Label Grid.Column="0"
+                           Text="&#xF8FF;"
+                           FontSize="22"
+                           TextColor="White"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"/>
+                    <Label Grid.Column="1"
+                           Text="Nastavi sa Apple"
+                           FontSize="15"
+                           FontAttributes="Bold"
+                           TextColor="White"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"/>
+                </Grid>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnAppleLoginClicked"/>
+                </Border.GestureRecognizers>
+            </Border>
+
+            <!-- Google dugme — GORE, prvo -->
+            <Border BackgroundColor="{DynamicResource AppSurface}"
+                    StrokeShape="RoundRectangle 8"
+                    Stroke="{DynamicResource AppBorder}"
+                    StrokeThickness="1"
+                    HeightRequest="52">
+                <Border.Shadow>
+                    <Shadow Brush="#000" Offset="0,2" Radius="6" Opacity="0.12"/>
+                </Border.Shadow>
+                <Grid ColumnDefinitions="52,*,52">
+                    <Image Grid.Column="0"
+                           Source="google_logo.svg"
+                           WidthRequest="24" HeightRequest="24"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"/>
+                    <Label Grid.Column="1"
+                           Text="Nastavi sa Google"
+                           FontSize="15"
+                           FontAttributes="Bold"
+                           TextColor="{DynamicResource AppTextPrimary}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center"/>
+                </Grid>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnGoogleLoginClicked"/>
+                </Border.GestureRecognizers>
+            </Border>
+
+            <!-- Separator -->
+            <Grid ColumnDefinitions="*,Auto,*" Margin="0,4">
+                <BoxView Grid.Column="0" BackgroundColor="{DynamicResource AppBorder}"
+                         HeightRequest="1" VerticalOptions="Center"/>
+                <Label Grid.Column="1" Text="  ili prijavom  "
+                       TextColor="{DynamicResource AppTextHint}" FontSize="13"/>
+                <BoxView Grid.Column="2" BackgroundColor="{DynamicResource AppBorder}"
+                         HeightRequest="1" VerticalOptions="Center"/>
+            </Grid>
+
+            <Label Text="Email" FontSize="14" TextColor="{DynamicResource AppTextSecondary}"/>
+            <Entry x:Name="EmailEntry"
+                   Placeholder="vas@email.com"
+                   Keyboard="Email"
+                   BackgroundColor="{DynamicResource AppSurface}"
+                   TextColor="{DynamicResource AppTextPrimary}"/>
+            <Label Text="Lozinka" FontSize="14" TextColor="{DynamicResource AppTextSecondary}"/>
+            <Entry x:Name="PasswordEntry"
+                   Placeholder="Lozinka"
+                   IsPassword="True"
+                   BackgroundColor="{DynamicResource AppSurface}"
+                   TextColor="{DynamicResource AppTextPrimary}"/>
+            <Label x:Name="ErrorLabel"
+                   TextColor="Red"
+                   IsVisible="False"
+                   HorizontalOptions="Center"/>
+            <Button x:Name="LoginButton"
+                    Text="Prijavi se"
+                    BackgroundColor="#E63946"
+                    TextColor="White"
+                    CornerRadius="8"
+                    HeightRequest="50"
+                    Clicked="OnLoginClicked"
+                    Margin="0,8,0,0"/>
+
+            <Button Text="Nemam nalog — Registruj se"
+                    BackgroundColor="Transparent"
+                    TextColor="#E63946"
+                    Clicked="OnRegisterTapped"/>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

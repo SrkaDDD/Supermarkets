@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.HealthPage"
+             Title="Zdravlje i ishrana"
+             BackgroundColor="{DynamicResource AppBackground}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="16">
+
+            <ActivityIndicator x:Name="LoadingIndicator"
+                               IsRunning="True"
+                               IsVisible="True"
+                               Color="#E63946"
+                               HorizontalOptions="Center"
+                               Margin="0,32,0,0"/>
+
+            <VerticalStackLayout x:Name="FormSection" IsVisible="False" Spacing="12">
+
+                <Label Text="Ove informacije pomažu AI kuvaru da predloži recepte prilagođene tebi."
+                       FontSize="13"
+                       TextColor="{DynamicResource AppTextHint}"
+                       Margin="4,0"/>
+
+                <!-- Zdravstvena stanja -->
+                <Border BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{DynamicResource AppBorder}">
+                    <VerticalStackLayout>
+
+                        <!-- Dijabetes -->
+                        <Grid ColumnDefinitions="*,Auto" Padding="16,14">
+                            <VerticalStackLayout Grid.Column="0" Spacing="1">
+                                <Label Text="Dijabetes" FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label Text="Prilagodi recepte za dijabetičare"
+                                       FontSize="12" TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Switch x:Name="DiabetesSwitch" Grid.Column="1"
+                                    OnColor="#E63946" ThumbColor="White"
+                                    VerticalOptions="Center"/>
+                        </Grid>
+                        <BoxView Color="{DynamicResource AppBorder}" HeightRequest="1" Margin="16,0"/>
+
+                        <!-- Vegetarijanac -->
+                        <Grid ColumnDefinitions="*,Auto" Padding="16,14">
+                            <VerticalStackLayout Grid.Column="0" Spacing="1">
+                                <Label Text="Vegetarijanac 🥗" FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label Text="Bez mesa i ribe"
+                                       FontSize="12" TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Switch x:Name="VegetarianSwitch" Grid.Column="1"
+                                    OnColor="#E63946" ThumbColor="White"
+                                    VerticalOptions="Center"/>
+                        </Grid>
+                        <BoxView Color="{DynamicResource AppBorder}" HeightRequest="1" Margin="16,0"/>
+
+                        <!-- Vegan -->
+                        <Grid ColumnDefinitions="*,Auto" Padding="16,14">
+                            <VerticalStackLayout Grid.Column="0" Spacing="1">
+                                <Label Text="Vegan 🌱" FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label Text="Bez svih životinjskih proizvoda"
+                                       FontSize="12" TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Switch x:Name="VeganSwitch" Grid.Column="1"
+                                    OnColor="#E63946" ThumbColor="White"
+                                    VerticalOptions="Center"/>
+                        </Grid>
+                        <BoxView Color="{DynamicResource AppBorder}" HeightRequest="1" Margin="16,0"/>
+
+                        <!-- Intolerancija na laktozu -->
+                        <Grid ColumnDefinitions="*,Auto" Padding="16,14">
+                            <VerticalStackLayout Grid.Column="0" Spacing="1">
+                                <Label Text="Intolerancija na laktozu 🥛" FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label Text="Bez mlijeka i mliječnih proizvoda"
+                                       FontSize="12" TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Switch x:Name="LactoseSwitch" Grid.Column="1"
+                                    OnColor="#E63946" ThumbColor="White"
+                                    VerticalOptions="Center"/>
+                        </Grid>
+                        <BoxView Color="{DynamicResource AppBorder}" HeightRequest="1" Margin="16,0"/>
+
+                        <!-- Intolerancija na gluten -->
+                        <Grid ColumnDefinitions="*,Auto" Padding="16,14">
+                            <VerticalStackLayout Grid.Column="0" Spacing="1">
+                                <Label Text="Intolerancija na gluten 🌾" FontSize="14" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"/>
+                                <Label Text="Bez pšenice, ječma, raži"
+                                       FontSize="12" TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Switch x:Name="GlutenSwitch" Grid.Column="1"
+                                    OnColor="#E63946" ThumbColor="White"
+                                    VerticalOptions="Center"/>
+                        </Grid>
+
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Alergije -->
+                <Border BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{DynamicResource AppBorder}"
+                        Padding="16">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Alergije"
+                               FontSize="12" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextHint}"
+                               CharacterSpacing="1"/>
+                        <Border BackgroundColor="{DynamicResource AppBackground}"
+                                StrokeShape="RoundRectangle 8"
+                                Stroke="{DynamicResource AppBorder}"
+                                Padding="12,10">
+                            <Entry x:Name="AllergiesEntry"
+                                   Placeholder="npr. orasi, školjke, soja..."
+                                   FontSize="14"
+                                   TextColor="{DynamicResource AppTextPrimary}"
+                                   PlaceholderColor="{DynamicResource AppTextHint}"
+                                   BackgroundColor="Transparent"/>
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Napomene -->
+                <Border BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{DynamicResource AppBorder}"
+                        Padding="16">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Dodatne napomene"
+                               FontSize="12" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextHint}"
+                               CharacterSpacing="1"/>
+                        <Border BackgroundColor="{DynamicResource AppBackground}"
+                                StrokeShape="RoundRectangle 8"
+                                Stroke="{DynamicResource AppBorder}"
+                                Padding="12,10">
+                            <Editor x:Name="NotesEditor"
+                                    Placeholder="Posebne prehrambene potrebe, preference..."
+                                    FontSize="14"
+                                    TextColor="{DynamicResource AppTextPrimary}"
+                                    PlaceholderColor="{DynamicResource AppTextHint}"
+                                    BackgroundColor="Transparent"
+                                    AutoSize="TextChanges"
+                                    MinimumHeightRequest="80"/>
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
+
+                <Button Text="Sačuvaj"
+                        BackgroundColor="#E63946"
+                        TextColor="White"
+                        CornerRadius="12"
+                        FontSize="15"
+                        FontAttributes="Bold"
+                        HeightRequest="52"
+                        Clicked="OnSaveClicked"/>
+
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UIDeviceFamily</key>
+	<array>
+		<integer>1</integer>
+		<integer>2</integer>
+	</array>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>arm64</string>
+	</array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>XSAppIconAssets</key>
+	<string>Assets.xcassets/appicon.appiconset</string>
+
+	<!-- Usage descriptions — obavezno za App Store -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Koristimo lokaciju da bismo pronašli prodavnice u vašoj blizini.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Koristimo lokaciju da bismo pronašli prodavnice u vašoj blizini.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Kamera se koristi za skeniranje računa i barkodova proizvoda.</string>
+
+	<!-- URL scheme za OAuth callback -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.cybrdynesystems.napopustu.oauth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.cybrdynesystems.napopustu</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,40 @@
+@{
+    ViewData["Title"] = "Dodaj kategoriju";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@model SUPERMARKETS.Admin.Models.ProductCategory
+
+<section class="content-header">
+    <h1>Dodaj novu kategoriju</h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title">Informacije o kategoriji</h3>
+                </div>
+
+                <form method="post" asp-controller="category" asp-action="add">
+                    @Html.AntiForgeryToken()
+                    <div class="box-body">
+                        <div class="form-group">
+                            <label for="name">Naziv</label>
+                            <input type="text" asp-for="Name" class="form-control" required="required">
+                        </div>
+                        <div class="checkbox">
+                            <label>
+                                <input type="checkbox" asp-for="Status"> Aktivna
+                            </label>
+                        </div>
+                    </div>
+                    <div class="box-footer">
+                        <button type="submit" class="btn btn-primary">Sačuvaj</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

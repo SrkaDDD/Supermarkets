@@ -1,0 +1,127 @@
+@{
+    Layout = "_ConsumerLayout";
+    ViewData["Title"] = "Podešavanja";
+    ViewData["ActiveNav"] = "settings";
+    var points = ViewBag.Points as SUPERMARKETS.Web.Models.Dto.PointsDto;
+    var family = ViewBag.Family as SUPERMARKETS.Web.Models.Dto.FamilyDto;
+}
+
+<div class="container-xl py-4" style="max-width:520px">
+
+    <!-- ── Nalog ─────────────────────────────────────────────────── -->
+    <div class="settings-section-label">NALOG</div>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="settings-card mb-2">
+            <div class="d-flex align-items-center gap-3">
+                <div class="settings-avatar">
+                    <span style="font-size:1.3rem">👤</span>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-700 small">@User.Identity.Name</div>
+                    <div style="font-size:0.72rem;color:var(--success,#4CAF50)">Ulogovan si</div>
+                </div>
+                <a asp-controller="Member" asp-action="Logout"
+                   class="btn btn-sm" style="color:var(--primary);font-size:0.8rem;padding:4px 10px">
+                    Odjavi se
+                </a>
+            </div>
+        </div>
+
+        <!-- User nav items -->
+        <div class="settings-card mb-3">
+            <a asp-controller="Profile" asp-action="Index" class="settings-row">
+                <span class="settings-row-icon">✏️</span>
+                <div class="flex-grow-1">
+                    <div class="settings-row-title">Moj profil</div>
+                    <div class="settings-row-sub">Ime, adresa, kontakt</div>
+                </div>
+                <span class="settings-row-arrow">›</span>
+            </a>
+            <div class="settings-divider"></div>
+            <a asp-controller="Profile" asp-action="Health" class="settings-row">
+                <span class="settings-row-icon">🏥</span>
+                <div class="flex-grow-1">
+                    <div class="settings-row-title">Zdravlje i ishrana</div>
+                    <div class="settings-row-sub">Dijabetes, alergije, dijeta</div>
+                </div>
+                <span class="settings-row-arrow">›</span>
+            </a>
+            <div class="settings-divider"></div>
+            <a asp-controller="Profile" asp-action="Points" class="settings-row">
+                <span class="settings-row-icon">⭐</span>
+                <div class="flex-grow-1">
+                    <div class="settings-row-title">Moji poeni</div>
+                    <div class="settings-row-sub">
+                        @(points != null ? $"{points.Balance} poena" : "Učitavanje…")
+                    </div>
+                </div>
+                <span class="settings-row-arrow">›</span>
+            </a>
+            <div class="settings-divider"></div>
+            <a asp-controller="Receipts" asp-action="Index" class="settings-row">
+                <span class="settings-row-icon">🧾</span>
+                <div class="flex-grow-1">
+                    <div class="settings-row-title">Istorija kupovina</div>
+                    <div class="settings-row-sub">Skenisani računi</div>
+                </div>
+                <span class="settings-row-arrow">›</span>
+            </a>
+            <div class="settings-divider"></div>
+            <a asp-controller="Favorites" asp-action="Index" class="settings-row">
+                <span class="settings-row-icon">🧡</span>
+                <div class="flex-grow-1">
+                    <div class="settings-row-title">Omiljeni proizvodi</div>
+                    <div class="settings-row-sub">Proizvodi koje pratiš</div>
+                </div>
+                <span class="settings-row-arrow">›</span>
+            </a>
+            <div class="settings-divider"></div>
+            <a asp-controller="Family" asp-action="Index" class="settings-row">
+                <span class="settings-row-icon">👨‍👩‍👧‍👦</span>
+                <div class="flex-grow-1">
+                    <div class="settings-row-title">Familijska kupovina</div>
+                    <div class="settings-row-sub">
+                        @(family != null ? family.Name : "Nisi u grupi")
+                    </div>
+                </div>
+                <span class="settings-row-arrow">›</span>
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="settings-card mb-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="settings-avatar" style="background:var(--surface-2)">
+                    <span style="font-size:1.3rem">👤</span>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-700 small">Nisi ulogovan</div>
+                    <div style="font-size:0.72rem;color:var(--text-hint)">Prijavi se za frižider i više</div>
+                </div>
+                <a asp-controller="Member" asp-action="Login"
+                   class="btn consumer-btn-primary btn-sm" style="width:auto;padding:6px 14px;font-size:0.8rem">
+                    Prijavi se
+                </a>
+            </div>
+        </div>
+    }
+
+    <!-- ── O aplikaciji ───────────────────────────────────────────── -->
+    <div class="settings-section-label mt-2">O APLIKACIJI</div>
+    <div class="settings-card mb-3">
+        <div class="settings-row" style="cursor:default">
+            <span class="settings-row-icon">🛒</span>
+            <div class="flex-grow-1">
+                <div class="settings-row-title">NaPoPustu.me</div>
+                <div class="settings-row-sub">Poređenje cijena u supermarketima CG</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center text-muted" style="font-size:0.72rem;padding-bottom:80px">
+        napopustu.me
+    </div>
+</div>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="SUPERMARKETS.Maui.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pages="clr-namespace:SUPERMARKETS.Maui.Pages"
+    xmlns:controls="clr-namespace:SUPERMARKETS.Maui.Controls"
+    Shell.FlyoutBehavior="Disabled"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False">
+
+    <!-- Sakrij native TabBar globalno -->
+    <Shell.Resources>
+        <Style TargetType="Shell" ApplyToDerivedTypes="True">
+            <Setter Property="Shell.TitleColor" Value="{DynamicResource AppTextPrimary}"/>
+        </Style>
+        <Style TargetType="TabBar">
+            <Setter Property="Shell.TabBarIsVisible" Value="False"/>
+        </Style>
+    </Shell.Resources>
+
+    <!-- Splash -->
+    <ShellContent Route="splash"
+                  ContentTemplate="{DataTemplate pages:SplashPage}"
+                  Shell.TabBarIsVisible="False"
+                  Shell.NavBarIsVisible="False"/>
+
+    <!-- Glavni TabBar — native skriven, custom dolje -->
+    <TabBar Shell.TabBarIsVisible="False">
+        <ShellContent Title="Proizvodi" Route="products"
+                      ContentTemplate="{DataTemplate pages:ProductsPage}"
+                      Shell.NavBarIsVisible="False"/>
+        <ShellContent Title="Lista" Route="shoppinglist"
+                      ContentTemplate="{DataTemplate pages:ShoppingListPage}"
+                      Shell.NavBarIsVisible="False"/>
+        <ShellContent Title="Ušteda" Route="optimize"
+                      ContentTemplate="{DataTemplate pages:OptimizePage}"
+                      Shell.NavBarIsVisible="False"/>
+        <ShellContent Title="Skeniraj" Route="scan"
+                      ContentTemplate="{DataTemplate pages:ScanReceiptPage}"
+                      Shell.NavBarIsVisible="False"/>
+        <ShellContent x:Name="FavoritesTab"
+                      Title="Omiljeni" Route="favorites"
+                      ContentTemplate="{DataTemplate pages:FavoritesPage}"
+                      Shell.NavBarIsVisible="False"
+                      IsVisible="False"/>
+        <ShellContent x:Name="FridgeTab"
+                      Title="Frižider" Route="fridge"
+                      ContentTemplate="{DataTemplate pages:FridgePage}"
+                      Shell.NavBarIsVisible="False"
+                      IsVisible="False"/>
+        <ShellContent x:Name="KuvarTab"
+                      Title="Kuvar" Route="kuvar"
+                      ContentTemplate="{DataTemplate pages:ChefPage}"
+                      Shell.NavBarIsVisible="False"
+                      IsVisible="False"/>
+        <ShellContent Title="Podešavanja" Route="settings"
+                      ContentTemplate="{DataTemplate pages:SettingsPage}"
+                      Shell.NavBarIsVisible="False"/>
+    </TabBar>
+
+    <!-- Non-tab rute -->
+    <ShellContent Title="Prijava" Route="login"
+                  ContentTemplate="{DataTemplate pages:LoginPage}"
+                  Shell.TabBarIsVisible="False"
+                  Shell.NavBarIsVisible="False"/>
+
+    <ShellContent Title="Familija" Route="family"
+                  ContentTemplate="{DataTemplate pages:FamilyPage}"
+                  Shell.TabBarIsVisible="False"
+                  Shell.NavBarIsVisible="True"/>
+
+</Shell>

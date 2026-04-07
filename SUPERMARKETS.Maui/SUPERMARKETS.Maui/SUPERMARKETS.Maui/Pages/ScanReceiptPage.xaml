@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:SUPERMARKETS.Maui.Controls"
+             xmlns:zxing="clr-namespace:ZXing.Net.Maui.Controls;assembly=ZXing.Net.MAUI.Controls"
+             x:Class="SUPERMARKETS.Maui.Pages.ScanReceiptPage"
+             BackgroundColor="{DynamicResource AppBackground}">
+
+    <Grid RowDefinitions="*,Auto">
+
+        <!-- QR Scanner View -->
+        <Grid x:Name="ScannerView" IsVisible="True">
+            <zxing:CameraBarcodeReaderView
+             x:Name="BarcodeReader"
+             BarcodesDetected="OnBarcodesDetected"/>
+
+            <!-- Overlay sa okvirom za skeniranje -->
+            <Grid>
+                <!-- Tamni overlay gore -->
+                <BoxView BackgroundColor="#AA000000"
+                         VerticalOptions="Start"
+                         HeightRequest="150"/>
+                <!-- Tamni overlay dolje -->
+                <BoxView BackgroundColor="#AA000000"
+                         VerticalOptions="End"
+                         HeightRequest="250"/>
+                <!-- Tamni overlay lijevo -->
+                <BoxView BackgroundColor="#AA000000"
+                         HorizontalOptions="Start"
+                         WidthRequest="50"/>
+                <!-- Tamni overlay desno -->
+                <BoxView BackgroundColor="#AA000000"
+                         HorizontalOptions="End"
+                         WidthRequest="50"/>
+
+                <!-- Okvir za skeniranje -->
+                <Border Stroke="#E63946"
+                        StrokeThickness="3"
+                        StrokeShape="RoundRectangle 12"
+                        BackgroundColor="Transparent"
+                        WidthRequest="250"
+                        HeightRequest="250"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center"/>
+
+                <!-- Tekst uputstvo -->
+                <VerticalStackLayout VerticalOptions="End"
+                                     HorizontalOptions="Center"
+                                     Spacing="8"
+                                     Margin="0,0,0,60">
+                    <Label Text="📷 Usmjerite kameru prema QR kodu na računu"
+                           FontSize="14"
+                           TextColor="White"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center"
+                           Margin="20,0"/>
+                    <Button Text="Unesi URL ručno"
+                            BackgroundColor="Transparent"
+                            TextColor="#E63946"
+                            FontSize="13"
+                            Clicked="OnManualEntryClicked"/>
+                </VerticalStackLayout>
+            </Grid>
+        </Grid>
+
+        <!-- Loading View (dok se scrape-uje u pozadini) -->
+        <Grid x:Name="LoadingView" IsVisible="False"
+              BackgroundColor="{DynamicResource AppBackground}">
+
+            <!-- Nevidljivi WebView koji radi u pozadini -->
+            <WebView x:Name="ReceiptWebView"
+                       HeightRequest="1"
+                       WidthRequest="1"
+                       Opacity="0.01"
+                       VerticalOptions="Start"
+                       HorizontalOptions="Start"/>
+
+            <VerticalStackLayout VerticalOptions="Center"
+                                 HorizontalOptions="Center"
+                                 Spacing="20">
+                <Label Text="🧾" FontSize="64" HorizontalOptions="Center"/>
+                <ActivityIndicator x:Name="LoadingSpinner"
+                                   IsRunning="True"
+                                   Color="#E63946"
+                                   WidthRequest="50"
+                                   HeightRequest="50"
+                                   HorizontalOptions="Center"/>
+                <Label Text="Obrađujemo vaš račun"
+                       FontSize="18"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource AppTextPrimary}"
+                       HorizontalOptions="Center"/>
+                <Label x:Name="LoadingStatusLabel"
+                       Text="Povezivanje sa eFiskalizacijom..."
+                       FontSize="13"
+                       TextColor="{DynamicResource AppTextHint}"
+                       HorizontalOptions="Center"
+                       HorizontalTextAlignment="Center"/>
+            </VerticalStackLayout>
+        </Grid>
+
+        <!-- Rezultat View -->
+        <Grid x:Name="ResultView" IsVisible="False"
+              BackgroundColor="{DynamicResource AppBackground}"
+              RowDefinitions="Auto,Auto,*,Auto">
+
+            <!-- Header -->
+            <Border Grid.Row="0"
+                    BackgroundColor="{DynamicResource AppSurface}"
+                    Padding="16" Margin="0,0,0,8">
+                <Grid ColumnDefinitions="*,Auto">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                        <Label x:Name="StoreNameLabel"
+                               FontSize="18" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextPrimary}"/>
+                        <Label x:Name="DateLabel"
+                               FontSize="13"
+                               TextColor="{DynamicResource AppTextHint}"/>
+                    </VerticalStackLayout>
+                    <Label Grid.Column="1"
+                           Text="✅ Račun učitan"
+                           FontSize="12"
+                           TextColor="#4CAF50"
+                           VerticalOptions="Center"/>
+                </Grid>
+            </Border>
+
+            <!-- Ukupno -->
+            <Border Grid.Row="1"
+                    BackgroundColor="{DynamicResource AppSurface}"
+                    Padding="12,8" Margin="8,0,8,8"
+                    StrokeShape="RoundRectangle 8">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Ukupno na računu:"
+                           FontSize="14"
+                           TextColor="{DynamicResource AppTextSecondary}"
+                           VerticalOptions="Center"/>
+                    <Label x:Name="TotalLabel"
+                           Grid.Column="1"
+                           FontSize="18" FontAttributes="Bold"
+                           TextColor="#E63946"
+                           VerticalOptions="Center"/>
+                </Grid>
+            </Border>
+
+            <!-- Lista stavki -->
+            <CollectionView x:Name="ItemsCollection"
+                            Grid.Row="2"
+                            Margin="8,0">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border BackgroundColor="{DynamicResource AppSurface}"
+                                StrokeShape="RoundRectangle 8"
+                                Margin="0,3" Padding="12">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                    <Label Text="{Binding Naziv}"
+                                           FontSize="13"
+                                           FontAttributes="Bold"
+                                           TextColor="{DynamicResource AppTextPrimary}"
+                                           MaxLines="2"
+                                           LineBreakMode="TailTruncation"/>
+                                    <Label FontSize="11"
+                                           TextColor="{DynamicResource AppTextHint}">
+                                        <Label.Text>
+                                            <MultiBinding StringFormat="{}{0} × {1:F2} €">
+                                                <Binding Path="Kolicina"/>
+                                                <Binding Path="CijenaPoKomadu"/>
+                                            </MultiBinding>
+                                        </Label.Text>
+                                    </Label>
+                                </VerticalStackLayout>
+                                <Label Grid.Column="1"
+                                       Text="{Binding CijenaUkupno, StringFormat='{0:F2} €'}"
+                                       FontSize="14" FontAttributes="Bold"
+                                       TextColor="#E63946"
+                                       VerticalOptions="Center"/>
+                                <!-- Matched indikator -->
+                                <Label Grid.Column="2"
+                                       Text="{Binding MatchIcon}"
+                                       FontSize="18"
+                                       VerticalOptions="Center"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- Dugmad -->
+            <Grid Grid.Row="3" ColumnDefinitions="*,*"
+                  Padding="8" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Text="Skeniraj novi"
+                        BackgroundColor="{DynamicResource AppBorder}"
+                        TextColor="{DynamicResource AppTextPrimary}"
+                        CornerRadius="8"
+                        Clicked="OnScanNewClicked"/>
+                <Button Grid.Column="1"
+                        Text="✅ Potvrdi i osvježi cijene"
+                        BackgroundColor="#E63946"
+                        TextColor="White"
+                        CornerRadius="8"
+                        Clicked="OnConfirmClicked"/>
+            </Grid>
+        </Grid>
+
+        <!-- Error View -->
+        <VerticalStackLayout x:Name="ErrorView"
+                             IsVisible="False"
+                             VerticalOptions="Center"
+                             HorizontalOptions="Center"
+                             Spacing="16">
+            <Label Text="❌" FontSize="64" HorizontalOptions="Center"/>
+            <Label Text="Nije moguće učitati račun"
+                   FontSize="18" FontAttributes="Bold"
+                   TextColor="{DynamicResource AppTextPrimary}"
+                   HorizontalOptions="Center"/>
+            <Label x:Name="ErrorLabel"
+                   FontSize="13"
+                   TextColor="{DynamicResource AppTextHint}"
+                   HorizontalOptions="Center"
+                   HorizontalTextAlignment="Center"
+                   Margin="20,0"/>
+            <Button Text="Pokušaj ponovo"
+                    BackgroundColor="#E63946"
+                    TextColor="White"
+                    CornerRadius="8"
+                    Clicked="OnScanNewClicked"/>
+        </VerticalStackLayout>
+
+            <controls:CustomTabBar Grid.Row="1"/>
+</Grid>
+</ContentPage>

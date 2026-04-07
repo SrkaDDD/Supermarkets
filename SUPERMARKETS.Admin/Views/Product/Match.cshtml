@@ -1,0 +1,323 @@
+@{
+    ViewData["Title"] = "Index";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+    string noImageBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/wcAAwAB/edutb8AAAAASUVORK5CYII=";
+    byte[] noImageBytes = Convert.FromBase64String(noImageBase64);
+    string photo = Convert.ToBase64String(noImageBytes);
+    int totalPages = Model.TotalPages;
+    int currentPage = Model.CurrentPage;
+    int maxPagesToShow = 5;
+}
+
+@model SUPERMARKETS.Admin.Models.ViewModels.ImportProductNamesViewModel
+
+<h2>Upari imena proizvoda</h2>
+@Html.AntiForgeryToken()
+
+@* Hidden inputi za čuvanje podataka o cijeni *@
+<input type="hidden" id="hiddenProdavnica" value="" />
+<input type="hidden" id="hiddenCijena" value="" />
+<input type="hidden" id="hiddenRegularnaCijena" value="" />
+<input type="hidden" id="hiddenDatum" value="" />
+
+<div id="selectedProduct" class="alert alert-info d-none">
+    <h4 id="selectedProductName"></h4>
+    <img id="selectedProductImage" src="" alt="Product Image" class="img-thumbnail" width="100" style="cursor:pointer;" data-bs-toggle="modal" data-bs-target="#imageModal">
+    <p id="selectedProductDescription"></p>
+    <a class="btn btn-outline-warning btn-sm create-product-btn" href="#">
+        Kreiraj proizvod
+    </a>
+</div>
+
+<div class="mt-3">
+    <input type="text" id="searchInput" class="form-control" placeholder="Potraži slične proizvode...">
+    <div id="searchResults"></div>
+</div>
+
+<div class="input-group mb-3 mt-2">
+    <span class="input-group-text bg-secondary text-white">🔍 Pretraži bazu proizvoda</span>
+    <input type="text" id="manualSearchInput" class="form-control"
+           placeholder="Upiši naziv npr. Dove sapun..." autocomplete="off">
+    <button class="btn btn-outline-secondary" type="button" id="manualSearchClear">✕</button>
+</div>
+<div id="manualSearchResults" class="mb-3"></div>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Naziv</th>
+            <th>Prodavnica</th>
+            <th>Cijena</th>
+            <th>Akcija</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var product in Model.Products)
+        {
+            decimal? regularnaCijena = product.RegularnaCijena ?? product.CijenaPoKomadu;
+
+            <tr>
+                <td>@product.Name</td>
+                <td>@(product.NazivProdavnice ?? "—")</td>
+                <td>
+                    @if (product.CijenaPoKomadu.HasValue)
+                    {
+                        if (!string.IsNullOrEmpty(product.Popust) && product.Popust != "0")
+                        {
+                            <span class="text-decoration-line-through text-muted me-1">
+                                @regularnaCijena?.ToString("0.00") €
+                            </span>
+                            <span class="text-danger fw-bold">@product.CijenaPoKomadu?.ToString("0.00") €</span>
+                            <span class="badge bg-danger ms-1">-@product.Popust%</span>
+                        }
+                        else
+                        {
+                            <span>@product.CijenaPoKomadu?.ToString("0.00") €</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-muted">—</span>
+                    }
+                </td>
+                <td>
+                    <button class="btn btn-primary btn-sm find-similar"
+                            data-name="@product.Name"
+                            data-image="@(product.Picture ?? "")"
+                            data-description="@(product.Opis ?? "")"
+                            data-prodavnica="@(product.NazivProdavnice ?? "")"
+                            data-cijena="@(product.CijenaPoKomadu?.ToString("0.00") ?? "")"
+                            data-regularnacijena="@(regularnaCijena?.ToString("0.00") ?? "")"
+                            data-popust="@(product.Popust ?? "")"
+                            data-datum="@(product.Datum?.ToString("yyyy-MM-dd") ?? "")"
+                            data-validto="@(product.ValidTo?.ToString("yyyy-MM-dd") ?? "")">
+                        Pronađi parnjaka
+                    </button>
+                    @if (!product.IsOrphan)
+                    {
+                        <button class="btn btn-danger btn-sm delete-unmatched ms-1"
+                                data-id="@product.Id"
+                                data-is-orphan="false"
+                                data-name="@product.Name">
+                            Obriši
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-danger btn-sm delete-unmatched ms-1"
+                                data-id="@product.Id"
+                                data-is-orphan="true"
+                                data-name="@product.Name">
+                            Obriši naziv
+                        </button>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Pagination Controls -->
+<nav>
+    <ul class="pagination">
+        @if (currentPage > 1)
+        {
+            <li class="page-item">
+                <a class="page-link" href="@Url.Action("Match", new { page = 1, pageSize = Model.PageSize })">Početna</a>
+            </li>
+        }
+
+        @if (currentPage > 3)
+        {
+            <li class="page-item">
+                <span class="page-link">...</span>
+            </li>
+        }
+
+        @for (int i = Math.Max(1, currentPage - 2); i <= Math.Min(totalPages, currentPage + 2); i++)
+        {
+            <li class="page-item @(i == currentPage ? "active" : "")">
+                <a class="page-link" href="@Url.Action("Match", new { page = i, pageSize = Model.PageSize })">@i</a>
+            </li>
+        }
+
+        @if (currentPage < totalPages - 2)
+        {
+            <li class="page-item">
+                <span class="page-link">...</span>
+            </li>
+        }
+
+        @if (currentPage < totalPages)
+        {
+            <li class="page-item">
+                <a class="page-link" href="@Url.Action("Match", new { page = totalPages, pageSize = Model.PageSize })">Poslednja</a>
+            </li>
+        }
+    </ul>
+</nav>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+    $(document).on('click', '.find-similar', function () {
+        let name            = $(this).data('name');
+        let image           = $(this).data('image');
+        let description     = $(this).data('description');
+        let prodavnica      = $(this).data('prodavnica');
+        let cijena          = $(this).data('cijena');
+        let regularnaCijena = $(this).data('regularnacijena');
+        let datum           = $(this).data('datum');
+        let validto         = $(this).data('validto');
+
+        $('#selectedProduct').removeClass('d-none');
+        $('#selectedProductName').text(name);
+        $('#selectedProductImage').attr('src', image);
+        $('#selectedProductDescription').text(description);
+
+        // Čuvaj u hidden inpute (fallback)
+        $('#hiddenProdavnica').val(prodavnica);
+        $('#hiddenCijena').val(cijena);
+        $('#hiddenRegularnaCijena').val(regularnaCijena);
+        $('#hiddenDatum').val(datum);
+
+        // Pre-build URL i postavi direktno na dugme — robustno prema bfcache i reload
+        var createUrl = '/Product/Add2'
+            + '?name='            + encodeURIComponent(name)
+            + '&prodavnica='      + encodeURIComponent(prodavnica)
+            + '&cijena='          + encodeURIComponent(cijena)
+            + '&regularnaCijena=' + encodeURIComponent(regularnaCijena)
+            + '&datum='           + encodeURIComponent(datum)
+            + '&validto='         + encodeURIComponent(validto);
+        $('.create-product-btn').attr('href', createUrl);
+
+        $('#searchInput').val(name)[0].dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    // Ručna pretraga baze proizvoda
+    let manualDebounce;
+    $('#manualSearchInput').on('input', function () {
+        clearTimeout(manualDebounce);
+        let query = $(this).val();
+        if (query.length > 2) {
+            manualDebounce = setTimeout(() => {
+                $.ajax({
+                    url: '/Product/SearchSimilarProducts',
+                    type: 'GET',
+                    data: { name: query },
+                    success: function (data) {
+                        $('#manualSearchResults').html(data);
+                    },
+                    error: function () {
+                        $('#manualSearchResults').html('<p class="text-danger">Greška kod učitavanja rezultata.</p>');
+                    }
+                });
+            }, 300);
+        } else {
+            $('#manualSearchResults').html('');
+        }
+    });
+
+    $('#manualSearchClear').on('click', function () {
+        $('#manualSearchInput').val('');
+        $('#manualSearchResults').html('');
+    });
+
+    $('#searchInput').on('input', function () {
+        let query = $(this).val();
+        if (query.length > 2) {
+            $.ajax({
+                url: '/Product/SearchSimilarProducts',
+                type: 'GET',
+                data: { name: query },
+                success: function (data) {
+                    $('#searchResults').html(data);
+                },
+                error: function () {
+                    console.error('Neuspješno učitavanje rezultata.');
+                    $('#searchResults').html('<p class="text-danger">Greška kod učitavanja rezultata.</p>');
+                }
+            });
+        } else {
+            $('#searchResults').html('');
+        }
+    });
+</script>
+
+<script>
+    // Brisanje neusklađene stavke
+    $(document).on('click', '.delete-unmatched', function () {
+        var id       = $(this).data('id');
+        var isOrphan = $(this).data('is-orphan');
+        var name     = $(this).data('name');
+        var row      = $(this).closest('tr');
+
+        if (!confirm('Obriši "' + name + '"?')) return;
+
+        $.ajax({
+            url: '/Product/DeleteUnmatchedItem',
+            type: 'POST',
+            data: { id: id, isOrphan: isOrphan },
+            headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+            success: function (r) {
+                if (r.success) {
+                    row.fadeOut(300, function () { row.remove(); });
+                } else {
+                    alert('Greška: ' + r.message);
+                }
+            },
+            error: function () { alert('Greška komunikacije sa serverom.'); }
+        });
+    });
+</script>
+
+<script>
+    $(document).ready(function() {
+        var stickyElement = $('#selectedProduct');
+        var stickyOffset = stickyElement.offset().top;
+
+        $(window).scroll(function() {
+            var scrollTop = $(window).scrollTop();
+            if (scrollTop > stickyOffset) {
+                stickyElement.css({ 'position': 'fixed', 'top': '61px', 'width': '77%' });
+            } else {
+                stickyElement.css({ 'position': 'relative', 'top': 'auto', 'width': '100%' });
+            }
+        });
+
+        $(window).resize(function() {
+            if ($('#selectedProduct').css('position') === 'fixed') {
+                $('#selectedProduct').width($('#selectedProduct').parent().width());
+            }
+        });
+    });
+</script>
+
+<!-- Modal za uvećanu sliku -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark">
+            <div class="modal-header border-0 pb-0">
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center pt-0">
+                <img id="imageModalImg" src="" alt="" class="img-fluid" style="max-height:80vh;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Klik na sliku u #selectedProduct panelu
+    document.getElementById('selectedProductImage').addEventListener('click', function () {
+        document.getElementById('imageModalImg').src = this.src;
+    });
+
+    // Klik na sličicu u rezultatima pretrage (dinamički učitani sadržaj)
+    $(document).on('click', '.product-photo-thumb', function () {
+        $('#imageModalImg').attr('src', $(this).attr('src'));
+        var modal = new bootstrap.Modal(document.getElementById('imageModal'));
+        modal.show();
+    });
+</script>

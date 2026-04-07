@@ -30,4 +30,6 @@ public partial class ProductName
     public string? Name10 { get; set; }
 
     public virtual ICollection<Product> Products { get; set; } = new List<Product>();
+
+    public virtual ICollection<ProductNameVariant> Variants { get; set; } = new List<ProductNameVariant>();
 }

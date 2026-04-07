@@ -1,0 +1,580 @@
+@{
+    Layout = "_ConsumerLayout";
+    ViewData["Title"] = "Moja lista";
+    ViewData["ActiveNav"] = "list";
+    bool isAuth = User.Identity?.IsAuthenticated == true;
+}
+
+<div class="container-xl py-3" style="max-width:680px;margin:0 auto">
+
+    <!-- Tabs -->
+    <div class="list-tabs mb-3">
+        <button class="list-tab active" id="tabMoja" onclick="switchTab('moja')">
+            📋 Moja lista
+            <span class="list-tab-badge" id="myBadge" style="display:none"></span>
+        </button>
+        @if (isAuth)
+        {
+            <button class="list-tab" id="tabFamilija" onclick="switchTab('familija')">
+                👨‍👩‍👧 Familija
+                <span class="list-tab-badge" id="famBadge" style="display:none"></span>
+            </button>
+        }
+    </div>
+
+    <!-- My List panel -->
+    <div id="panelMoja">
+        <!-- Total + actions (shown when list has items) -->
+        <div class="d-flex justify-content-between align-items-center mb-3" id="myListHeader" style="display:none">
+            <div>
+                <span class="fw-700 text-primary-red fs-5" id="myTotal">0.00 €</span>
+                <span class="text-muted small ms-1">stavki</span>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn consumer-btn-outline" style="width:auto;padding:6px 12px;font-size:0.82rem"
+                        onclick="goOptimize()">
+                    📊 Optimizuj
+                </button>
+                <button class="btn btn-outline-danger" style="padding:6px 12px;font-size:0.82rem"
+                        onclick="clearMyList()">
+                    🗑️ Očisti
+                </button>
+            </div>
+        </div>
+
+        <div id="myListItems"></div>
+
+        <!-- Empty state -->
+        <div id="myListEmpty" class="text-center py-5 text-muted" style="display:none">
+            <div style="font-size:3rem">📋</div>
+            <h5 class="mt-3">Lista je prazna</h5>
+            <p class="small">Dodaj proizvode iz pretrage koristeći dugme +</p>
+            <a asp-controller="Shop" asp-action="Index" class="btn consumer-btn-primary mt-2" style="width:auto;padding:10px 20px">
+                🔍 Pretraži proizvode
+            </a>
+        </div>
+    </div>
+
+    <!-- Family panel (only for authenticated users) -->
+    @if (isAuth)
+    {
+        <div id="panelFamilija" style="display:none">
+            <div id="famLoading" class="text-center py-4">
+                <div class="spinner-border text-danger spinner-border-sm"></div>
+                <div class="small mt-2 text-muted">Učitavam porodičnu listu…</div>
+            </div>
+            <div id="famContent"></div>
+        </div>
+    }
+
+</div>
+
+<!-- Alternatives bottom-sheet modal -->
+<div id="altOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1050"
+     onclick="closeAltModal(event)">
+    <div id="altSheet" style="position:absolute;bottom:0;left:0;right:0;background:var(--surface);
+                               border-radius:20px 20px 0 0;max-height:85vh;overflow-y:auto;padding:0 0 24px">
+        <div style="width:40px;height:4px;background:var(--border);border-radius:2px;margin:12px auto 0"></div>
+        <div style="padding:16px 20px 0">
+            <div id="altTitle" class="fw-700" style="font-size:1rem"></div>
+            <div id="altSubtitle" class="text-muted small mt-1 mb-3"></div>
+        </div>
+        <div style="height:1px;background:var(--border)"></div>
+        <div id="altList" style="padding:8px 0"></div>
+        <div style="padding:0 12px">
+            <button class="btn w-100" style="background:var(--border);color:var(--text-primary);border-radius:10px;padding:10px"
+                    onclick="closeAltModal()">Odustani</button>
+        </div>
+    </div>
+</div>
+
+<!-- Image zoom overlay -->
+<div id="imgZoomOverlay"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:9999;align-items:center;justify-content:center;cursor:pointer"
+     onclick="closeImgZoom()">
+    <img id="imgZoomImg" src="" alt=""
+         style="max-width:90vw;max-height:90vh;object-fit:contain;border-radius:8px" />
+</div>
+
+@section Scripts {
+<script>
+// NOTE: getLocalCart(), saveLocalCart(), updateCartCount() are defined in consumer.js
+
+var famLoaded = false;  // var to avoid re-declaration issues
+var _altMap = {};       // productId → alternatives
+var _altOrigIdx = -1;
+var _famAltMap = {};    // productId → family alternatives
+
+// ─── Tab switch ──────────────────────────────────────────────────────────────
+function switchTab(tab) {
+    document.querySelectorAll('.list-tab').forEach(function(t) { t.classList.remove('active'); });
+    document.getElementById('panelMoja').style.display = tab === 'moja' ? '' : 'none';
+
+    var famPanel = document.getElementById('panelFamilija');
+    if (famPanel) famPanel.style.display = tab === 'familija' ? '' : 'none';
+
+    var activeTab = document.getElementById(tab === 'moja' ? 'tabMoja' : 'tabFamilija');
+    if (activeTab) activeTab.classList.add('active');
+
+    if (tab === 'familija' && !famLoaded) {
+        famLoaded = true;
+        loadFamilyCart();
+    }
+}
+
+// ─── My list ─────────────────────────────────────────────────────────────────
+function renderMyList() {
+    var cart = getLocalCart();  // from consumer.js
+    var container = document.getElementById('myListItems');
+    var empty = document.getElementById('myListEmpty');
+    var header = document.getElementById('myListHeader');
+    var badge = document.getElementById('myBadge');
+
+    var totalItems = cart.reduce(function(s, x) { return s + (x.naMjeru ? 1 : (x.qty || 1)); }, 0);
+
+    if (badge) {
+        badge.textContent = totalItems;
+        badge.style.display = totalItems > 0 ? '' : 'none';
+    }
+
+    if (!cart.length) {
+        container.innerHTML = '';
+        empty.style.display = '';
+        header.style.display = 'none';
+        return;
+    }
+
+    empty.style.display = 'none';
+    header.style.display = '';
+    document.getElementById('myTotal').textContent = totalItems + ' stavki';
+
+    container.innerHTML = cart.map(function(item, i) {
+        var name = (item.name || 'Proizvod').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        var imgId = item.id || 0;
+        var na = !!item.naMjeru;
+        var qty = item.qty || 1;
+        var step = na ? 0.1 : 1;
+        var qtyDisplay = na ? parseFloat(qty).toFixed(1) + ' kg' : qty + ' kom';
+        var qtyMinus = Math.round((qty - step) * 1000) / 1000;
+        var qtyPlus  = Math.round((qty + step) * 1000) / 1000;
+        var itemPrice = item.price || 0;
+        var hasAlts = _altMap[imgId] && _altMap[imgId].some(function(a) {
+            return itemPrice <= 0 || a.price == null || a.price < itemPrice;
+        });
+        var priceHtml = '';
+        if (itemPrice > 0) {
+            var unitSuffix = na ? ' €/kg' : ' €/kom';
+            priceHtml = '<div style="font-size:0.75rem;color:#E63946;font-weight:600">' + itemPrice.toFixed(2) + unitSuffix + '</div>' +
+                        '<div style="font-size:0.75rem;color:var(--text-hint)">' + (itemPrice * qty).toFixed(2) + ' €</div>';
+        }
+        return '<div class="fridge-item" id="li-' + i + '">' +
+            '<img src="https://api.napopustu.me/api/product/' + imgId + '/photo/web" ' +
+                 'style="width:44px;height:44px;object-fit:contain;border-radius:6px;background:#f8f9fa;cursor:pointer" ' +
+                 'onclick="showImgZoom(' + imgId + ')" ' +
+                 'onerror="this.src=\'/images/noimage.png\'" />' +
+            '<div class="flex-grow-1" style="min-width:0">' +
+                '<div class="fw-600 small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + name + '</div>' +
+                priceHtml +
+                (hasAlts ? '<button onclick="showAlternatives(' + i + ')" style="background:none;border:none;padding:0;color:#4CAF50;font-size:0.75rem;font-weight:600;cursor:pointer">💡 jeftinija zamjena</button>' : '') +
+            '</div>' +
+            '<div class="qty-control">' +
+                '<button class="qty-btn" onclick="changeMyQty(' + i + ',' + qtyMinus + ')">−</button>' +
+                '<span class="qty-value">' + qtyDisplay + '</span>' +
+                '<button class="qty-btn" onclick="changeMyQty(' + i + ',' + qtyPlus + ')">+</button>' +
+            '</div>' +
+        '</div>';
+    }).join('');
+}
+
+function changeMyQty(index, newQty) {
+    var cart = getLocalCart();
+    if (!cart[index]) return;
+    var minQty = cart[index].naMjeru ? 0.1 : 1;
+    if (newQty < minQty) { removeMyItem(index); return; }
+    cart[index].qty = Math.round(newQty * 1000) / 1000;
+    saveLocalCart(cart);
+    updateCartCount();
+    syncItemToServer(cart[index]);
+    renderMyList();
+}
+
+function removeMyItem(index) {
+    var cart = getLocalCart();
+    var removed = cart[index];
+    cart.splice(index, 1);
+    saveLocalCart(cart);
+    updateCartCount();
+    if (removed && removed.id) syncDeleteFromServer(removed.id);
+    renderMyList();
+}
+
+function clearMyList() {
+    if (!confirm('Obriši cijelu listu?')) return;
+    var cart = getLocalCart();
+    cart.forEach(function(x) { if (x.id > 0) syncDeleteFromServer(x.id); });
+    saveLocalCart([]);
+    updateCartCount();
+    renderMyList();
+}
+
+function goOptimize() {
+    var cart = getLocalCart().filter(function(x) { return x.id > 0; });
+    if (!cart.length) { showToast('Dodaj barem jedan proizvod iz pretrage', 'error'); return; }
+    sessionStorage.setItem('optimize_list', JSON.stringify(cart));
+    window.location.href = '/Optimize';
+}
+
+// ─── Family cart ──────────────────────────────────────────────────────────────
+async function loadFamilyCart() {
+    try {
+        var resp = await fetch('/List/Family');
+        var data = await resp.json();
+        var myProductIds = (data.items || []).filter(function(x) { return x.isMyItem && x.productId > 0; }).map(function(x) { return x.productId; });
+        if (myProductIds.length) await loadFamilyAlternatives(myProductIds);
+        renderFamilyCart(data);
+    } catch(e) {
+        var loading = document.getElementById('famLoading');
+        if (loading) loading.innerHTML = '<div class="text-muted small text-center py-3">Greška pri učitavanju</div>';
+    }
+}
+
+async function loadFamilyAlternatives(productIds) {
+    try {
+        var resp = await fetch('/Optimize/Alternatives', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(productIds)
+        });
+        if (!resp.ok) return;
+        var data = await resp.json();
+        _famAltMap = {};
+        if (data && typeof data === 'object')
+            Object.keys(data).forEach(function(pid) { if (data[pid] && data[pid].length) _famAltMap[parseInt(pid)] = data[pid]; });
+    } catch(e) {}
+}
+
+function showFamAlternatives(cartItemId, productId) {
+    var alts = _famAltMap[productId] || [];
+    if (!alts.length) return;
+    document.getElementById('altTitle').textContent = 'Jeftinija zamjena';
+    document.getElementById('altSubtitle').textContent = alts.length + ' alternativa dostupno';
+    var html = alts.map(function(alt) {
+        var price = alt.price != null ? alt.price.toFixed(2) + ' €' : 'N/A';
+        var perUnit = alt.pricePer1000 != null
+            ? alt.pricePer1000.toFixed(2) + ' €/' + (alt.packageUnit || 'kg') + 'kg'
+            : '';
+        var name = escHtml(alt.name || '');
+        var pid = alt.productId;
+        return '<div onclick="selectFamAlternative(' + cartItemId + ',' + pid + ',\'' + name.replace(/'/g,"\\'") + '\')" ' +
+               'style="display:flex;align-items:center;gap:12px;padding:12px 20px;cursor:pointer;border-bottom:1px solid var(--border)">' +
+            '<img src="https://api.napopustu.me/api/product/' + pid + '/photo/web" ' +
+                 'style="width:52px;height:52px;object-fit:contain;border-radius:8px;background:var(--surface-2);flex-shrink:0" ' +
+                 'onerror="this.src=\'/images/noimage.png\'" />' +
+            '<div style="flex:1;min-width:0">' +
+                '<div style="font-size:0.85rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + name + '</div>' +
+                (perUnit ? '<div style="font-size:0.72rem;color:var(--text-hint)">' + perUnit + '</div>' : '') +
+            '</div>' +
+            '<div style="font-size:1rem;font-weight:800;color:#E63946;white-space:nowrap">' + price + '</div>' +
+        '</div>';
+    }).join('');
+    document.getElementById('altList').innerHTML = html;
+    document.getElementById('altOverlay').style.display = '';
+    document.body.style.overflow = 'hidden';
+}
+
+async function selectFamAlternative(cartItemId, newProductId, newName) {
+    if (!confirm('Zamijeniti sa:\n"' + newName + '"?')) return;
+    closeAltModal();
+    var removeResp = await fetch('/Family/CartRemove/' + cartItemId, { method: 'DELETE' });
+    if (!removeResp.ok) { showToast('Greška', 'error'); return; }
+    var addResp = await fetch('/Family/CartAdd', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'productId=' + newProductId + '&quantity=1'
+    });
+    if (addResp.ok) { _famAltMap = {}; famLoaded = false; loadFamilyCart(); }
+    else showToast('Greška', 'error');
+}
+
+function renderFamilyCart(data) {
+    var loading = document.getElementById('famLoading');
+    var content = document.getElementById('famContent');
+    if (loading) loading.style.display = 'none';
+    if (!content) return;
+
+    if (data.notAuthenticated) {
+        content.innerHTML = '<div class="text-center py-4 text-muted"><p class="small">Prijavi se da vidiš porodičnu listu</p></div>';
+        return;
+    }
+    if (data.noFamily) {
+        content.innerHTML =
+            '<div class="text-center py-5 text-muted">' +
+                '<div style="font-size:3rem">👨‍👩‍👧</div>' +
+                '<h6 class="mt-3">Nisi u porodičnoj grupi</h6>' +
+                '<p class="small">Kreiraj ili pridruži se grupi</p>' +
+                '<a href="/Family" class="btn consumer-btn-outline mt-2" style="width:auto;padding:8px 16px">Idi na Porodica →</a>' +
+            '</div>';
+        return;
+    }
+
+    var items = data.items || [];
+    var badge = document.getElementById('famBadge');
+    if (badge) {
+        badge.textContent = items.length;
+        badge.style.display = items.length > 0 ? '' : 'none';
+    }
+
+    if (!items.length) {
+        content.innerHTML =
+            '<div class="text-center py-5 text-muted">' +
+                '<div style="font-size:3rem">🛒</div>' +
+                '<h6 class="mt-3">Porodična korpa je prazna</h6>' +
+                '<p class="small">Dodaj proizvode sa kartica koristeći dugme 👨‍👩‍👧 + familija</p>' +
+            '</div>';
+        return;
+    }
+
+    var myItems = items.filter(function(x) { return x.isMyItem; });
+    var others = items.filter(function(x) { return !x.isMyItem; });
+
+    var html =
+        '<div class="d-flex justify-content-between align-items-center mb-3">' +
+            '<div class="fw-700">' + escHtml(data.familyName || 'Porodica') + '</div>' +
+            '<div class="d-flex gap-2">' +
+                '<button class="btn consumer-btn-outline" style="width:auto;padding:6px 12px;font-size:0.82rem" onclick="famOptimize()">📊 Optimizuj</button>' +
+                '<button class="btn btn-outline-danger" style="padding:6px 12px;font-size:0.82rem" onclick="famClearMine()">Obriši moje</button>' +
+            '</div>' +
+        '</div>';
+
+    if (myItems.length) {
+        html += '<div class="text-muted small fw-600 mb-2" style="letter-spacing:.04em">MOJE STAVKE</div>';
+        html += myItems.map(function(item) {
+            var na = !!item.naMjeru;
+            var step = na ? 0.1 : 1;
+            var qtyDisplay = na ? parseFloat(item.quantity).toFixed(1) + ' kg' : item.quantity + ' kom';
+            var qtyMinus = Math.round((item.quantity - step) * 1000) / 1000;
+            var qtyPlus  = Math.round((item.quantity + step) * 1000) / 1000;
+            var priceLabel = na ? '€/kg' : '€/kom';
+            var famUnitPrice = item.price || 0;
+            var hasFamAlts = _famAltMap[item.productId] && _famAltMap[item.productId].some(function(a) {
+                return famUnitPrice <= 0 || a.price == null || a.price < famUnitPrice;
+            });
+            var famTotalHtml = item.price ? '<div style="font-size:0.75rem;color:var(--text-hint)">' + (item.price * item.quantity).toFixed(2) + ' €</div>' : '';
+            return '<div class="fridge-item" id="fci-' + item.id + '">' +
+                '<img src="https://api.napopustu.me/api/product/' + item.productId + '/photo/web" ' +
+                     'style="width:44px;height:44px;object-fit:contain;border-radius:6px;background:#f8f9fa;cursor:pointer" ' +
+                     'onclick="showImgZoom(' + item.productId + ')" ' +
+                     'onerror="this.src=\'/images/noimage.png\'" />' +
+                '<div class="flex-grow-1" style="min-width:0">' +
+                    '<div class="fw-600 small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escHtml(item.productName || '') + '</div>' +
+                    (item.price ? '<div class="text-primary-red" style="font-size:0.75rem">' + item.price.toFixed(2) + ' ' + priceLabel + '</div>' : '') +
+                    famTotalHtml +
+                    (hasFamAlts ? '<button onclick="showFamAlternatives(' + item.id + ',' + item.productId + ')" style="background:none;border:none;padding:0;color:#4CAF50;font-size:0.75rem;font-weight:600;cursor:pointer">💡 jeftinija zamjena</button>' : '') +
+                '</div>' +
+                '<div class="qty-control" data-id="' + item.id + '" data-qty="' + item.quantity + '" data-na="' + (na ? '1' : '0') + '">' +
+                    '<button class="qty-btn" onclick="famDelta(this.parentNode,-1)">−</button>' +
+                    '<span class="qty-value" id="fcqty-' + item.id + '">' + qtyDisplay + '</span>' +
+                    '<button class="qty-btn" onclick="famDelta(this.parentNode,1)">+</button>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+    }
+
+    if (others.length) {
+        html += '<div class="text-muted small fw-600 mb-2 mt-3" style="letter-spacing:.04em">OD UKUĆANA</div>';
+        html += others.map(function(item) {
+            var na = !!item.naMjeru;
+            var qtyLabel = na ? parseFloat(item.quantity).toFixed(1) + ' kg' : item.quantity + ' kom';
+            return '<div class="fridge-item" style="opacity:0.8">' +
+                '<img src="https://api.napopustu.me/api/product/' + item.productId + '/photo/web" ' +
+                     'style="width:44px;height:44px;object-fit:contain;border-radius:6px;background:#f8f9fa;cursor:pointer" ' +
+                     'onclick="showImgZoom(' + item.productId + ')" ' +
+                     'onerror="this.src=\'/images/noimage.png\'" />' +
+                '<div class="flex-grow-1" style="min-width:0">' +
+                    '<div class="fw-600 small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escHtml(item.productName || '') + '</div>' +
+                    '<div class="text-muted" style="font-size:0.72rem">' + escHtml(item.addedByName || '') + ' · ' + qtyLabel + '</div>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+    }
+
+    content.innerHTML = html;
+}
+
+async function famDelta(ctrl, delta) {
+    var id = parseInt(ctrl.dataset.id);
+    var na = ctrl.dataset.na === '1';
+    var step = na ? 0.1 : 1;
+    var qty = parseFloat(ctrl.dataset.qty) || 0;
+    var newQty = Math.round((qty + delta * step) * 1000) / 1000;
+    if (newQty <= 0) { famRemove(id); return; }
+    ctrl.dataset.qty = newQty;
+    var el = document.getElementById('fcqty-' + id);
+    if (el) el.textContent = na ? parseFloat(newQty).toFixed(1) + ' kg' : newQty + ' kom';
+    await fetch('/Family/CartQty/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'qty=' + newQty
+    });
+}
+
+async function famRemove(id) {
+    var el = document.getElementById('fci-' + id);
+    if (el) el.remove();
+    await fetch('/Family/CartRemove/' + id, { method: 'DELETE' });
+    var badge = document.getElementById('famBadge');
+    if (badge && parseInt(badge.textContent) > 0) {
+        badge.textContent = parseInt(badge.textContent) - 1;
+        badge.style.display = parseInt(badge.textContent) > 0 ? '' : 'none';
+    }
+}
+
+async function famClearMine() {
+    if (!confirm('Obriši sve svoje stavke?')) return;
+    var resp = await fetch('/Family/CartClearMine', { method: 'DELETE' });
+    if (resp.ok) { famLoaded = false; loadFamilyCart(); }
+}
+
+function famOptimize() {
+    window.location.href = '/Optimize?mode=family';
+}
+
+// ─── Alternatives ─────────────────────────────────────────────────────────────
+async function loadAlternatives() {
+    var cart = getLocalCart().filter(function(x) { return x.id > 0; });
+    if (!cart.length) return;
+    try {
+        var ids = cart.map(function(x) { return x.id; });
+        var resp = await fetch('/Optimize/Alternatives', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(ids)
+        });
+        if (!resp.ok) return;
+        var data = await resp.json();
+        _altMap = {};
+        // API returns Dictionary<int, List<AlternativeItemDto>>
+        if (data && typeof data === 'object') {
+            Object.keys(data).forEach(function(pid) {
+                var alts = data[pid];
+                if (alts && alts.length > 0)
+                    _altMap[parseInt(pid)] = alts;
+            });
+        }
+        renderMyList(); // re-render to show 💡 buttons
+    } catch(e) {}
+}
+
+function showAlternatives(cartIndex) {
+    var cart = getLocalCart();
+    var item = cart[cartIndex];
+    if (!item) return;
+    var alts = _altMap[item.id] || [];
+    if (!alts.length) return;
+
+    _altOrigIdx = cartIndex;
+    document.getElementById('altTitle').textContent = 'Zamjena za: ' + (item.name || 'Proizvod');
+    document.getElementById('altSubtitle').textContent = alts.length + ' alternativa dostupno';
+
+    var html = alts.map(function(alt) {
+        var price = alt.price != null ? alt.price.toFixed(2) + ' €' : 'N/A';
+        var perUnit = alt.pricePer1000 != null
+            ? alt.pricePer1000.toFixed(2) + ' €/' + (alt.packageUnit || 'kg') + 'kg'
+            : '';
+        var name = escHtml(alt.name || '');
+        var pid = alt.productId;
+        return '<div onclick="selectAlternative(' + pid + ',\'' + name.replace(/'/g,"\\'") + '\')" ' +
+               'style="display:flex;align-items:center;gap:12px;padding:12px 20px;cursor:pointer;border-bottom:1px solid var(--border)">' +
+            '<img src="https://api.napopustu.me/api/product/' + pid + '/photo/web" ' +
+                 'style="width:52px;height:52px;object-fit:contain;border-radius:8px;background:var(--surface-2);flex-shrink:0" ' +
+                 'onerror="this.src=\'/images/noimage.png\'" />' +
+            '<div style="flex:1;min-width:0">' +
+                '<div style="font-size:0.85rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + name + '</div>' +
+                (perUnit ? '<div style="font-size:0.72rem;color:var(--text-hint)">' + perUnit + '</div>' : '') +
+            '</div>' +
+            '<div style="font-size:1rem;font-weight:800;color:#E63946;white-space:nowrap">' + price + '</div>' +
+        '</div>';
+    }).join('');
+
+    document.getElementById('altList').innerHTML = html;
+    document.getElementById('altOverlay').style.display = '';
+    document.body.style.overflow = 'hidden';
+}
+
+function selectAlternative(newId, newName) {
+    if (_altOrigIdx < 0) return;
+    if (!confirm('Zamijeniti sa:\n"' + newName + '"?')) return;
+
+    var cart = getLocalCart();
+    var item = cart[_altOrigIdx];
+    if (!item) { closeAltModal(); return; }
+
+    var oldId = item.id;
+    item.id = newId;
+    item.name = newName;
+    saveLocalCart(cart);
+    updateCartCount();
+    if (oldId > 0) syncDeleteFromServer(oldId);
+    syncItemToServer(item);
+
+    closeAltModal();
+    _altMap = {}; // reset, will reload
+    renderMyList();
+    loadAlternatives();
+}
+
+function closeAltModal(evt) {
+    if (evt && evt.target !== document.getElementById('altOverlay')) return;
+    document.getElementById('altOverlay').style.display = 'none';
+    document.body.style.overflow = '';
+    _altOrigIdx = -1;
+}
+
+// ─── Image zoom ───────────────────────────────────────────────────────────────
+function showImgZoom(productId) {
+    var overlay = document.getElementById('imgZoomOverlay');
+    var img = document.getElementById('imgZoomImg');
+    if (!overlay || !img) return;
+    img.src = 'https://api.napopustu.me/api/product/' + productId + '/photo/web';
+    img.onerror = function() { this.src = '/images/noimage.png'; };
+    overlay.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+}
+
+function closeImgZoom() {
+    var overlay = document.getElementById('imgZoomOverlay');
+    if (overlay) overlay.style.display = 'none';
+    document.body.style.overflow = '';
+}
+
+function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function() {
+    mergeServerCart(function(changed) {
+        renderMyList();
+        loadAlternatives();
+    });
+
+    // Polling svakih 30s dok je stranica otvorena
+    setInterval(function() {
+        if (!document.hidden) {
+            mergeServerCart(function(changed) {
+                if (changed) renderMyList();
+            });
+        }
+    }, 30000);
+});
+
+// Refresh when returning to this page
+document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) {
+        mergeServerCart(function(changed) {
+            if (changed) renderMyList();
+        });
+    }
+});
+</script>
+}

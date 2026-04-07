@@ -1,6 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using SUPERMARKETS.Infrastructure.Data;
+using SUPERMARKETS.Infrastructure.Data.Models;
 
 namespace SUPERMARKETS.Api.Controllers
 {
@@ -9,17 +11,28 @@ namespace SUPERMARKETS.Api.Controllers
     public class CategoryController : ControllerBase
     {
         private readonly SupermarketsContext _db;
+        private readonly IMemoryCache _cache;
 
-        public CategoryController(SupermarketsContext db)
+        public CategoryController(SupermarketsContext db, IMemoryCache cache)
         {
             _db = db;
+            _cache = cache;
         }
 
-        // GET api/category — sve kategorije u hijerarhiji
+        private async Task<List<ProductCategory>> GetAllCategoriesCachedAsync()
+        {
+            return await _cache.GetOrCreateAsync("all_categories", async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
+                return await _db.ProductCategories.ToListAsync();
+            }) ?? new List<ProductCategory>();
+        }
+
+        // GET api/category
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            var all = await _db.ProductCategories.ToListAsync();
+            var all = await GetAllCategoriesCachedAsync();
 
             var roots = all
                 .Where(c => c.ParentId == null)
@@ -33,7 +46,7 @@ namespace SUPERMARKETS.Api.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var all = await _db.ProductCategories.ToListAsync();
+            var all = await GetAllCategoriesCachedAsync();
 
             var category = all.FirstOrDefault(c => c.Id == id);
             if (category == null)
@@ -46,23 +59,17 @@ namespace SUPERMARKETS.Api.Controllers
         [HttpGet("flat")]
         public async Task<IActionResult> GetFlat()
         {
-            var categories = await _db.ProductCategories
-                .OrderBy(c => c.Name)
-                .Select(c => new
-                {
-                    c.Id,
-                    c.Name,
-                    c.ParentId
-                })
-                .ToListAsync();
+            var all = await GetAllCategoriesCachedAsync();
 
-            return Ok(categories);
+            var result = all
+                .OrderBy(c => c.Name)
+                .Select(c => new { c.Id, c.Name, c.ParentId })
+                .ToList();
+
+            return Ok(result);
         }
 
-        // Rekurzivni mapper za hijerarhiju
-        private object MapCategory(
-            Infrastructure.Data.Models.ProductCategory category,
-            List<Infrastructure.Data.Models.ProductCategory> all)
+        private object MapCategory(ProductCategory category, List<ProductCategory> all)
         {
             var children = all
                 .Where(c => c.ParentId == category.Id)
@@ -79,9 +86,3 @@ namespace SUPERMARKETS.Api.Controllers
         }
     }
 }
-/*```
-
-`Ctrl + Shift + B` i ako prođe, pokreni i testiraj:
-```
-curl "https://localhost:7183/api/category/flat" -k
-*/

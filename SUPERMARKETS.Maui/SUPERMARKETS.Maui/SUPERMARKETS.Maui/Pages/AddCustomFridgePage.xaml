@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.AddCustomFridgePage"
+             BackgroundColor="{DynamicResource AppBackground}"
+             Shell.NavBarIsVisible="False">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Header -->
+        <Border Grid.Row="0"
+                BackgroundColor="{DynamicResource AppSurface}"
+                Padding="8,10">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Grid.Column="0"
+                        Text="✕"
+                        FontSize="16"
+                        BackgroundColor="Transparent"
+                        TextColor="{DynamicResource AppTextHint}"
+                        Padding="8,0"
+                        Clicked="OnCancelClicked"/>
+                <Label Grid.Column="1"
+                       Text="Dodaj u frižider"
+                       FontSize="16" FontAttributes="Bold"
+                       TextColor="{DynamicResource AppTextPrimary}"
+                       VerticalOptions="Center"
+                       HorizontalOptions="Center"/>
+                <Label Grid.Column="2" WidthRequest="44"/>
+            </Grid>
+        </Border>
+
+        <!-- Sadržaj -->
+        <Grid Grid.Row="1">
+
+            <!-- Search panel -->
+            <VerticalStackLayout x:Name="SearchPanel" Spacing="0">
+
+                <!-- Search Entry -->
+                <Border BackgroundColor="{DynamicResource AppSurface}"
+                        Margin="12,12,12,0"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{DynamicResource AppBorder}"
+                        StrokeThickness="1"
+                        Padding="12,4">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Label Grid.Column="0"
+                               Text="&#xe8b6;"
+                               FontFamily="MaterialSymbols"
+                               FontSize="20"
+                               TextColor="{DynamicResource AppTextHint}"
+                               VerticalOptions="Center"
+                               Margin="0,0,8,0"/>
+                        <Entry Grid.Column="1"
+                               x:Name="SearchEntry"
+                               Placeholder="Pretraži namirnice (npr. jaja, sir, mlijeko)..."
+                               PlaceholderColor="{DynamicResource AppTextHint}"
+                               TextColor="{DynamicResource AppTextPrimary}"
+                               BackgroundColor="Transparent"
+                               FontSize="14"
+                               ReturnType="Search"
+                               TextChanged="OnSearchTextChanged"/>
+                        <ActivityIndicator Grid.Column="2"
+                                          x:Name="SearchLoader"
+                                          IsRunning="False"
+                                          IsVisible="False"
+                                          Color="#E63946"
+                                          WidthRequest="20"
+                                          HeightRequest="20"/>
+                    </Grid>
+                </Border>
+
+                <!-- Hint tekst -->
+                <Label x:Name="SearchHintLabel"
+                       Text="Ukucaj naziv namirnice da pretražiš bazu (npr. jaja, sir, mlijeko...)"
+                       FontSize="12"
+                       TextColor="{DynamicResource AppTextHint}"
+                       HorizontalTextAlignment="Center"
+                       Margin="24,16,24,0"/>
+
+                <!-- Rezultati pretrage -->
+                <CollectionView x:Name="ResultsCollection"
+                                IsVisible="False"
+                                Margin="12,8,12,0"
+                                SelectionMode="None">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Border BackgroundColor="{DynamicResource AppSurface}"
+                                    StrokeShape="RoundRectangle 10"
+                                    Stroke="{DynamicResource AppBorder}"
+                                    StrokeThickness="1"
+                                    Margin="0,0,0,6"
+                                    Padding="14,12">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                        <Label Text="{Binding DisplayName}"
+                                               FontSize="13" FontAttributes="Bold"
+                                               TextColor="{DynamicResource AppTextPrimary}"
+                                               MaxLines="2"
+                                               LineBreakMode="TailTruncation"/>
+                                        <Label Text="{Binding UnitDisplay}"
+                                               FontSize="11"
+                                               TextColor="{DynamicResource AppTextHint}"/>
+                                    </VerticalStackLayout>
+                                    <Label Grid.Column="1"
+                                           Text="&#xe315;"
+                                           FontFamily="MaterialSymbols"
+                                           FontSize="20"
+                                           TextColor="{DynamicResource AppTextHint}"
+                                           VerticalOptions="Center"/>
+                                </Grid>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnProductSelected"
+                                                          CommandParameter="{Binding .}"/>
+                                </Border.GestureRecognizers>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <!-- Dodaj custom opcija -->
+                <Border x:Name="AddCustomOption"
+                        IsVisible="False"
+                        BackgroundColor="{DynamicResource AppSurface}"
+                        StrokeShape="RoundRectangle 10"
+                        Stroke="#4CAF50"
+                        StrokeThickness="1"
+                        Margin="12,4,12,0"
+                        Padding="14,12">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <Label Grid.Column="0"
+                               Text="+"
+                               FontSize="20" FontAttributes="Bold"
+                               TextColor="#4CAF50"
+                               VerticalOptions="Center"
+                               Margin="0,0,10,0"/>
+                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                            <Label x:Name="AddCustomLabel"
+                                   Text="Dodaj ručno"
+                                   FontSize="13" FontAttributes="Bold"
+                                   TextColor="#4CAF50"/>
+                            <Label Text="Nije pronađeno u bazi — dodaj slobodnim unosom"
+                                   FontSize="11"
+                                   TextColor="{DynamicResource AppTextHint}"/>
+                        </VerticalStackLayout>
+                    </Grid>
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnAddCustomTapped"/>
+                    </Border.GestureRecognizers>
+                </Border>
+
+            </VerticalStackLayout>
+
+            <!-- Quantity panel (nakon odabira) -->
+            <ScrollView x:Name="QuantityPanel" IsVisible="False">
+                <VerticalStackLayout Padding="16,16,16,0" Spacing="16">
+
+                    <!-- Odabrana stavka -->
+                    <Border BackgroundColor="{DynamicResource AppSurface}"
+                            StrokeShape="RoundRectangle 12"
+                            Stroke="#4CAF50"
+                            StrokeThickness="1.5"
+                            Padding="14,12">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Label Grid.Column="0"
+                                   Text="✅"
+                                   FontSize="20"
+                                   VerticalOptions="Center"
+                                   Margin="0,0,10,0"/>
+                            <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                <Label x:Name="SelectedNameLabel"
+                                       Text=""
+                                       FontSize="13" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"
+                                       MaxLines="2"
+                                       LineBreakMode="TailTruncation"/>
+                                <Label x:Name="SelectedUnitLabel"
+                                       Text=""
+                                       FontSize="11"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                            </VerticalStackLayout>
+                            <Button Grid.Column="2"
+                                    Text="Promijeni"
+                                    FontSize="11"
+                                    BackgroundColor="Transparent"
+                                    TextColor="{DynamicResource AppTextHint}"
+                                    Padding="4,0"
+                                    Clicked="OnChangeSelectionClicked"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Jedinica (samo za custom unos) -->
+                    <VerticalStackLayout x:Name="UnitPickerSection" IsVisible="False" Spacing="8">
+                        <Label Text="Jedinica mjere"
+                               FontSize="13" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextPrimary}"/>
+                        <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                            <HorizontalStackLayout Spacing="8" x:Name="UnitChipsLayout">
+                                <!-- Dinamički dodani chip-ovi u code-behind -->
+                            </HorizontalStackLayout>
+                        </ScrollView>
+                    </VerticalStackLayout>
+
+                    <!-- Količina -->
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Količina"
+                               FontSize="13" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextPrimary}"/>
+
+                        <!-- Broj komada (samo kad je poznata gramаža pakovanja) -->
+                        <Border x:Name="PiecesSection"
+                                IsVisible="False"
+                                BackgroundColor="{DynamicResource AppSurface}"
+                                StrokeShape="RoundRectangle 12"
+                                Stroke="{DynamicResource AppBorder}"
+                                StrokeThickness="1"
+                                Padding="16,12">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="Broj komada / pakovanja"
+                                       FontSize="12"
+                                       TextColor="{DynamicResource AppTextHint}"/>
+                                <Grid ColumnDefinitions="44,*,44" ColumnSpacing="8">
+                                    <Button Grid.Column="0"
+                                            Text="−"
+                                            FontSize="18"
+                                            WidthRequest="44" HeightRequest="44"
+                                            Padding="0"
+                                            BackgroundColor="{DynamicResource AppBackground}"
+                                            TextColor="{DynamicResource AppTextPrimary}"
+                                            CornerRadius="10"
+                                            Clicked="OnDecreasePieces"/>
+                                    <VerticalStackLayout Grid.Column="1"
+                                                         VerticalOptions="Center"
+                                                         HorizontalOptions="Center">
+                                        <Label x:Name="PiecesLabel"
+                                               Text="1 kom"
+                                               FontSize="18" FontAttributes="Bold"
+                                               TextColor="{DynamicResource AppTextPrimary}"
+                                               HorizontalOptions="Center"/>
+                                        <Label x:Name="PiecesCalcLabel"
+                                               Text=""
+                                               FontSize="11"
+                                               TextColor="#E63946"
+                                               HorizontalOptions="Center"/>
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="2"
+                                            Text="+"
+                                            FontSize="18"
+                                            WidthRequest="44" HeightRequest="44"
+                                            Padding="0"
+                                            BackgroundColor="#E63946"
+                                            TextColor="White"
+                                            CornerRadius="10"
+                                            Clicked="OnIncreasePieces"/>
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Ukupna količina + fino podešavanje -->
+                        <Border BackgroundColor="{DynamicResource AppSurface}"
+                                StrokeShape="RoundRectangle 12"
+                                Stroke="{DynamicResource AppBorder}"
+                                StrokeThickness="1"
+                                Padding="16,14">
+                            <VerticalStackLayout Spacing="10">
+
+                                <!-- Prikaz količine -->
+                                <Label x:Name="QtyValueLabel"
+                                       Text="1 kom"
+                                       FontSize="26" FontAttributes="Bold"
+                                       TextColor="{DynamicResource AppTextPrimary}"
+                                       HorizontalOptions="Center">
+                                    <Label.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnQtyTapped"/>
+                                    </Label.GestureRecognizers>
+                                </Label>
+                                <Label Text="↕ klikni za ručni unos"
+                                       FontSize="10"
+                                       TextColor="{DynamicResource AppTextHint}"
+                                       HorizontalOptions="Center"
+                                       Margin="0,-6,0,0"/>
+
+                                <!-- Minus dugmad -->
+                                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="5">
+                                    <Button Grid.Column="0" x:Name="MinusBtn1"
+                                            Text="-100"
+                                            FontSize="11"
+                                            HeightRequest="38" Padding="0"
+                                            BackgroundColor="{DynamicResource AppBackground}"
+                                            TextColor="{DynamicResource AppTextPrimary}"
+                                            CornerRadius="8"
+                                            Clicked="OnAdjustMinus1"/>
+                                    <Button Grid.Column="1" x:Name="MinusBtn2"
+                                            Text="-50"
+                                            FontSize="11"
+                                            HeightRequest="38" Padding="0"
+                                            BackgroundColor="{DynamicResource AppBackground}"
+                                            TextColor="{DynamicResource AppTextPrimary}"
+                                            CornerRadius="8"
+                                            Clicked="OnAdjustMinus2"/>
+                                    <Button Grid.Column="2" x:Name="MinusBtn3"
+                                            Text="-10"
+                                            FontSize="11"
+                                            HeightRequest="38" Padding="0"
+                                            BackgroundColor="{DynamicResource AppBackground}"
+                                            TextColor="{DynamicResource AppTextPrimary}"
+                                            CornerRadius="8"
+                                            Clicked="OnAdjustMinus3"/>
+                                    <Button Grid.Column="3" x:Name="MinusBtn4"
+                                            Text="-5"
+                                            FontSize="11"
+                                            HeightRequest="38" Padding="0"
+                                            BackgroundColor="{DynamicResource AppBackground}"
+                                            TextColor="{DynamicResource AppTextPrimary}"
+                                            CornerRadius="8"
+                                            Clicked="OnAdjustMinus4"/>
+                                </Grid>
+
+                                <!-- Plus dugmad -->
+                                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="5">
+                                    <Button Grid.Column="0" x:Name="PlusBtn1"
+                                            Text="+5"
+                                            FontSize="11"
+                                            HeightRequest="38" Padding="0"
+                                            BackgroundColor="#1AE63946"
+                                            TextColor="#E63946"
+                                            CornerRadius="8"
+                                            Clicked="OnAdjustPlus1"/>
+                                    <Button Grid.Column="1" x:Name="PlusBtn2"
+                                            Text="+10"
+                                            FontSize="11"
+                                            HeightRequest="38" Padding="0"
+                                            BackgroundColor="#1AE63946"
+                                            TextColor="#E63946"
+                                            CornerRadius="8"
+                                            Clicked="OnAdjustPlus2"/>
+                                    <Button Grid.Column="2" x:Name="PlusBtn3"
+                                            Text="+50"
+                                            FontSize="11"
+                                            HeightRequest="38" Padding="0"
+                                            BackgroundColor="#1AE63946"
+                                            TextColor="#E63946"
+                                            CornerRadius="8"
+                                            Clicked="OnAdjustPlus3"/>
+                                    <Button Grid.Column="3" x:Name="PlusBtn4"
+                                            Text="+100"
+                                            FontSize="11"
+                                            HeightRequest="38" Padding="0"
+                                            BackgroundColor="#1AE63946"
+                                            TextColor="#E63946"
+                                            CornerRadius="8"
+                                            Clicked="OnAdjustPlus4"/>
+                                </Grid>
+
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
+
+                </VerticalStackLayout>
+            </ScrollView>
+
+        </Grid>
+
+        <!-- Dugme Dodaj -->
+        <Border Grid.Row="2"
+                x:Name="AddButtonSection"
+                IsVisible="False"
+                BackgroundColor="{DynamicResource AppSurface}"
+                Padding="16,12">
+            <Button Text="Dodaj u frižider"
+                    FontSize="15" FontAttributes="Bold"
+                    BackgroundColor="#E63946"
+                    TextColor="White"
+                    CornerRadius="10"
+                    HeightRequest="52"
+                    Clicked="OnAddToFridgeClicked"/>
+        </Border>
+
+    </Grid>
+
+</ContentPage>

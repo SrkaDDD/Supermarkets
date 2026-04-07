@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="12" fill="#2D5016"/>
+  <text x="50" y="45" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="20" fill="white">AROMA</text>
+  <path d="M15 55 Q50 40 85 55" fill="none" stroke="white" stroke-width="2"/>
+  <text x="50" y="75" text-anchor="middle" font-family="Georgia,serif" font-size="16" fill="#a8c87a">city</text>
+</svg>

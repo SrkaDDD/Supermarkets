@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.RegisterPage"
+             Title="Registracija"
+             BackgroundColor="{DynamicResource AppBackground}">
+    <ScrollView>
+        <VerticalStackLayout Padding="32" Spacing="12" VerticalOptions="Center">
+
+            <Label Text="napopustu.me"
+                   FontSize="28"
+                   FontAttributes="Bold"
+                   TextColor="#E63946"
+                   HorizontalOptions="Center"
+                   Margin="0,0,0,8"/>
+
+            <Label Text="Kreiraj nalog"
+                   FontSize="18"
+                   TextColor="{DynamicResource AppTextSecondary}"
+                   HorizontalOptions="Center"
+                   Margin="0,0,0,8"/>
+
+            <Label Text="Ime" FontSize="14" TextColor="{DynamicResource AppTextSecondary}"/>
+            <Entry x:Name="FirstNameEntry"
+                   Placeholder="Ime"
+                   BackgroundColor="{DynamicResource AppSurface}"
+                   TextColor="{DynamicResource AppTextPrimary}"/>
+
+            <Label Text="Prezime" FontSize="14" TextColor="{DynamicResource AppTextSecondary}"/>
+            <Entry x:Name="LastNameEntry"
+                   Placeholder="Prezime"
+                   BackgroundColor="{DynamicResource AppSurface}"
+                   TextColor="{DynamicResource AppTextPrimary}"/>
+
+            <Label Text="Korisničko ime" FontSize="14" TextColor="{DynamicResource AppTextSecondary}"/>
+            <Entry x:Name="UsernameEntry"
+                   Placeholder="korisnicko_ime"
+                   BackgroundColor="{DynamicResource AppSurface}"
+                   TextColor="{DynamicResource AppTextPrimary}"/>
+
+            <Label Text="Email" FontSize="14" TextColor="{DynamicResource AppTextSecondary}"/>
+            <Entry x:Name="EmailEntry"
+                   Placeholder="vas@email.com"
+                   Keyboard="Email"
+                   BackgroundColor="{DynamicResource AppSurface}"
+                   TextColor="{DynamicResource AppTextPrimary}"/>
+
+            <Label Text="Lozinka" FontSize="14" TextColor="{DynamicResource AppTextSecondary}"/>
+            <Entry x:Name="PasswordEntry"
+                   Placeholder="Min. 8 karaktera"
+                   IsPassword="True"
+                   BackgroundColor="{DynamicResource AppSurface}"
+                   TextColor="{DynamicResource AppTextPrimary}"/>
+
+            <Label Text="Potvrdi lozinku" FontSize="14" TextColor="{DynamicResource AppTextSecondary}"/>
+            <Entry x:Name="ConfirmPasswordEntry"
+                   Placeholder="Ponovi lozinku"
+                   IsPassword="True"
+                   BackgroundColor="{DynamicResource AppSurface}"
+                   TextColor="{DynamicResource AppTextPrimary}"/>
+
+            <Label x:Name="ErrorLabel"
+                   TextColor="Red"
+                   IsVisible="False"
+                   HorizontalOptions="Center"
+                   Margin="0,4,0,0"/>
+
+            <Button x:Name="RegisterButton"
+                    Text="Registruj se"
+                    BackgroundColor="#E63946"
+                    TextColor="White"
+                    CornerRadius="8"
+                    HeightRequest="50"
+                    Clicked="OnRegisterClicked"
+                    Margin="0,8,0,0"/>
+
+            <Button Text="Već imam nalog — Prijavi se"
+                    BackgroundColor="Transparent"
+                    TextColor="#E63946"
+                    Clicked="OnLoginTapped"/>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

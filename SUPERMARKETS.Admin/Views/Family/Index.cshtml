@@ -1,0 +1,169 @@
+@model SUPERMARKETS.Admin.Models.Dto.FamilyDto?
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Moja porodica";
+    bool hasFamily = Model != null;
+    bool isOwner = hasFamily && Model!.OwnerUserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+}
+
+<div class="container-xl py-4" style="max-width:680px;margin:0 auto">
+
+    @if (!hasFamily)
+    {
+        <!-- No family yet -->
+        <div class="text-center mb-4">
+            <div style="font-size:3rem">👨‍👩‍👧</div>
+            <h4 class="fw-700 mt-2">Nisi dio porodične grupe</h4>
+            <p class="text-muted">Kreiraj ili pridruži se porodičnoj grupi za zajedničku korpu</p>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="consumer-form-card">
+                    <h6 class="fw-700 mb-3">Kreiraj novu grupu</h6>
+                    <input type="text" id="familyName" class="form-control consumer-input mb-3"
+                           placeholder="Ime grupe (npr. Porodica Marković)" />
+                    <button class="btn consumer-btn-primary" onclick="createFamily()">Kreiraj grupu</button>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="consumer-form-card">
+                    <h6 class="fw-700 mb-3">Pridruži se grupi</h6>
+                    <input type="text" id="inviteCode" class="form-control consumer-input mb-3"
+                           placeholder="Unesi pozivni kod" />
+                    <button class="btn consumer-btn-outline" onclick="joinFamily()">Pridruži se</button>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Has family -->
+        <div class="consumer-form-card mb-3">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h5 class="fw-700 mb-1">@Model!.Name</h5>
+                    <div class="text-muted small">@Model.Members.Count člana</div>
+                </div>
+                <a asp-action="Cart" class="btn consumer-btn-primary" style="width:auto;padding:8px 16px">
+                    🛒 Zajednička korpa
+                </a>
+            </div>
+
+            <!-- Invite code -->
+            <div class="p-3 rounded-consumer mb-3" style="background:var(--surface-2)">
+                <div class="small fw-600 text-muted mb-1">Pozivni kod</div>
+                <div class="d-flex gap-2 align-items-center">
+                    <code class="fs-5 fw-700 text-primary-red" id="inviteCodeDisplay">@Model.InviteCode</code>
+                    <button class="btn btn-sm consumer-btn-outline" style="width:auto;padding:4px 10px"
+                            onclick="copyCode('@Model.InviteCode')">Kopiraj</button>
+                    @if (isOwner)
+                    {
+                        <button class="btn btn-sm btn-outline-secondary" style="padding:4px 10px"
+                                onclick="refreshCode()">🔄</button>
+                    }
+                </div>
+                <div class="text-muted" style="font-size:0.75rem;margin-top:4px">
+                    Podijeli ovaj kod sa ukućanima
+                </div>
+            </div>
+
+            <!-- Members list -->
+            <h6 class="fw-700 mb-2">Članovi</h6>
+            @foreach (var m in Model.Members)
+            {
+                <div class="fridge-item">
+                    <div class="consumer-avatar-btn" style="width:36px;height:36px;font-size:0.9rem">
+                        @(m.Name?.Substring(0, 1).ToUpper() ?? "?")
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="fw-600 small">@(m.Nickname ?? m.Name)</div>
+                        @if (m.IsOwner) { <div class="text-muted" style="font-size:0.72rem">Vlasnik</div> }
+                    </div>
+                    @if (isOwner && !m.IsOwner)
+                    {
+                        <button class="btn btn-sm text-danger" onclick="kickMember('@m.UserId', '@(m.Nickname ?? m.Name)')">
+                            Ukloni
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Leave/disband -->
+        <div class="d-flex gap-2">
+            @if (!isOwner)
+            {
+                <button class="btn btn-outline-danger" onclick="leaveFamily()">Napusti grupu</button>
+            }
+            else
+            {
+                <button class="btn btn-outline-danger" onclick="disbandFamily()">Rasturi grupu</button>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+async function createFamily() {
+    const name = document.getElementById('familyName').value.trim();
+    if (!name) { showToast('Unesite ime grupe', 'error'); return; }
+    const resp = await fetch('/Family/Create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `name=${encodeURIComponent(name)}`
+    });
+    if (resp.ok) { showToast('Grupa kreirana ✓'); location.reload(); }
+    else showToast('Greška', 'error');
+}
+
+async function joinFamily() {
+    const code = document.getElementById('inviteCode').value.trim();
+    if (!code) return;
+    const resp = await fetch('/Family/Join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `inviteCode=${encodeURIComponent(code)}`
+    });
+    if (resp.ok) { showToast('Pridružen/a ✓'); location.reload(); }
+    else showToast('Pogrešan pozivni kod', 'error');
+}
+
+async function refreshCode() {
+    const resp = await fetch('/Family/RefreshCode', { method: 'POST' });
+    if (resp.ok) {
+        const data = await resp.json();
+        document.getElementById('inviteCodeDisplay').textContent = data.code;
+        showToast('Novi kod generisan ✓');
+    }
+}
+
+function copyCode(code) {
+    navigator.clipboard.writeText(code);
+    showToast('Kod kopiran ✓');
+}
+
+async function kickMember(userId, name) {
+    if (!confirm(`Ukloni ${name} iz grupe?`)) return;
+    const resp = await fetch('/Family/Kick', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `userId=${userId}`
+    });
+    if (resp.ok) { showToast(`${name} uklonjen/a`); location.reload(); }
+}
+
+async function leaveFamily() {
+    if (!confirm('Sigurno želiš napustiti grupu?')) return;
+    const resp = await fetch('/Family/Leave', { method: 'POST' });
+    if (resp.ok) location.reload();
+}
+
+async function disbandFamily() {
+    if (!confirm('Sigurno želiš rasturiti grupu? Ovo ne može biti poništeno.')) return;
+    const resp = await fetch('/Family/Disband', { method: 'POST' });
+    if (resp.ok) location.reload();
+}
+</script>
+}

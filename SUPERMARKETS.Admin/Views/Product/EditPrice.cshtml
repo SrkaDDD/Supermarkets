@@ -1,0 +1,43 @@
+﻿@{
+    ViewData["Title"] = "Izmjena cijene proizvoda";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+@using SUPERMARKETS.Admin.Models.ViewModels
+@model EditPriceViewModel
+
+<h2>Izmijeni cijenu</h2>
+
+<form asp-action="EditPrice" method="post">
+    <input type="hidden" asp-for="Id" />
+
+    <div class="mb-3">
+        <label asp-for="SellerId" class="form-label">Prodavac</label>
+        <select asp-for="SellerId" asp-items="Model.AvailableSellers" class="form-select"></select>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="RegularPrice" class="form-label">Regularna cijena</label>
+        <input asp-for="RegularPrice" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Price" class="form-label">Nova cijena</label>
+        <input asp-for="Price" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="StartPriceValidity" class="form-label">Početak važenja</label>
+        <input asp-for="StartPriceValidity" class="form-control" type="date" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="EndPriceValidity" class="form-label">Kraj važenja</label>
+        <input asp-for="EndPriceValidity" class="form-control" type="date" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Sačuvaj</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:SUPERMARKETS.Maui.Controls"
+             x:Class="SUPERMARKETS.Maui.Pages.ChefPage"
+             BackgroundColor="{DynamicResource AppBackground}">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Header -->
+        <Border Grid.Row="0"
+                BackgroundColor="{DynamicResource AppSurface}"
+                Padding="16,12">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                <Label Grid.Column="0"
+                       Text="&#xf357;"
+                       FontFamily="MaterialSymbols"
+                       FontSize="28"
+                       TextColor="#E63946"
+                       VerticalOptions="Center"/>
+                <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                    <Label Text="Lični kuvar"
+                           FontSize="17" FontAttributes="Bold"
+                           TextColor="{DynamicResource AppTextPrimary}"/>
+                    <Label Text="AI recepti iz tvog frižidera"
+                           FontSize="11"
+                           TextColor="{DynamicResource AppTextHint}"/>
+                </VerticalStackLayout>
+
+                <!-- Frižider badge -->
+                <Border Grid.Column="2"
+                        x:Name="FridgeBadge"
+                        BackgroundColor="{DynamicResource AppBackground}"
+                        StrokeShape="RoundRectangle 8"
+                        Stroke="{DynamicResource AppBorder}"
+                        StrokeThickness="1"
+                        Padding="8,4"
+                        VerticalOptions="Center">
+                    <Label x:Name="FridgeLabel"
+                           Text="🧊 ..."
+                           FontSize="11" FontAttributes="Bold"
+                           TextColor="{DynamicResource AppTextSecondary}"/>
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnFridgeTapped"/>
+                    </Border.GestureRecognizers>
+                </Border>
+
+                <!-- Ostava / Pantry dugme (slanik) -->
+                <Border Grid.Column="3"
+                        BackgroundColor="{DynamicResource AppBackground}"
+                        StrokeShape="RoundRectangle 8"
+                        Stroke="{DynamicResource AppBorder}"
+                        StrokeThickness="1"
+                        Padding="8,4"
+                        VerticalOptions="Center">
+                    <Label Text="🧂"
+                           FontSize="16"
+                           VerticalOptions="Center"
+                           HorizontalOptions="Center"/>
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnPantryTapped"/>
+                    </Border.GestureRecognizers>
+                </Border>
+
+                <!-- Moji recepti dugme -->
+                <Border Grid.Column="4"
+                        BackgroundColor="{DynamicResource AppBackground}"
+                        StrokeShape="RoundRectangle 8"
+                        Stroke="{DynamicResource AppBorder}"
+                        StrokeThickness="1"
+                        Padding="8,4"
+                        VerticalOptions="Center">
+                    <Label Text="📋"
+                           FontSize="16"
+                           VerticalOptions="Center"
+                           HorizontalOptions="Center"/>
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnMyRecipesTapped"/>
+                    </Border.GestureRecognizers>
+                </Border>
+
+                <!-- Usage badge -->
+                <Border Grid.Column="5"
+                        x:Name="UsageBadge"
+                        BackgroundColor="#1A4CAF50"
+                        StrokeShape="RoundRectangle 8"
+                        Stroke="#4CAF50"
+                        StrokeThickness="1"
+                        Padding="8,4"
+                        VerticalOptions="Center">
+                    <Label x:Name="UsageLabel"
+                           Text="..."
+                           FontSize="11" FontAttributes="Bold"
+                           TextColor="#4CAF50"/>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Chat area -->
+        <ScrollView Grid.Row="1" x:Name="ChatScroll">
+            <VerticalStackLayout x:Name="ChatContainer"
+                                 Padding="16,12,16,72"
+                                 Spacing="10"/>
+        </ScrollView>
+
+        <!-- Initial loading overlay -->
+        <Grid Grid.Row="1" x:Name="LoadingOverlay" IsVisible="True">
+            <ActivityIndicator IsRunning="True"
+                               Color="#E63946"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center"/>
+        </Grid>
+
+        <controls:CustomTabBar Grid.Row="2"/>
+
+        <!-- Pantry overlay — prikazuje se pri prvom pokretanju i klikom na 🧂 -->
+        <Grid Grid.RowSpan="3"
+              x:Name="PantryOverlay"
+              IsVisible="False"
+              BackgroundColor="#BB000000">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnPantryBackdropTapped"/>
+            </Grid.GestureRecognizers>
+
+            <Border BackgroundColor="{DynamicResource AppSurface}"
+                    StrokeShape="RoundRectangle 20,20,0,0"
+                    Stroke="{DynamicResource AppBorder}"
+                    StrokeThickness="1"
+                    VerticalOptions="End"
+                    Margin="0"
+                    Padding="0,0,0,20">
+                <Grid RowDefinitions="Auto,*,Auto" Padding="20,20,20,0">
+
+                    <!-- Header -->
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
+                        <VerticalStackLayout Grid.Column="0" Spacing="3">
+                            <Label x:Name="PantryTitle"
+                                   Text="🧂 Moja ostava"
+                                   FontSize="18" FontAttributes="Bold"
+                                   TextColor="{DynamicResource AppTextPrimary}"/>
+                            <Label Text="Čekiraj začine i namirnice koje uvijek imaš kod kuće"
+                                   FontSize="12"
+                                   TextColor="{DynamicResource AppTextHint}"/>
+                        </VerticalStackLayout>
+                        <Border Grid.Column="1"
+                                BackgroundColor="{DynamicResource AppBackground}"
+                                StrokeShape="RoundRectangle 20"
+                                Stroke="{DynamicResource AppBorder}"
+                                StrokeThickness="1"
+                                Padding="8,6"
+                                VerticalOptions="Start">
+                            <Label Text="✕" FontSize="13" FontAttributes="Bold"
+                                   TextColor="{DynamicResource AppTextHint}"/>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnPantryCloseTapped"/>
+                            </Border.GestureRecognizers>
+                        </Border>
+                    </Grid>
+
+                    <!-- Lista stavki -->
+                    <ScrollView Grid.Row="1" MaximumHeightRequest="320">
+                        <VerticalStackLayout x:Name="PantryItemsContainer" Spacing="2"/>
+                    </ScrollView>
+
+                    <!-- Dugme -->
+                    <Button Grid.Row="2"
+                            x:Name="PantrySaveBtn"
+                            Text="Sačuvaj ostavu"
+                            BackgroundColor="#E63946"
+                            TextColor="White"
+                            CornerRadius="12"
+                            HeightRequest="48"
+                            FontSize="15"
+                            FontAttributes="Bold"
+                            Margin="0,14,0,0"
+                            Clicked="OnPantrySaveClicked"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+    </Grid>
+
+</ContentPage>

@@ -1,0 +1,30 @@
+﻿@using SUPERMARKETS.Admin.Models.ViewModels
+@model List<CategoryNode>
+
+@foreach (var cat in Model)
+{
+	<li>
+		<h6 class="dropdown-header text-bg-secondary fw-bold">@cat.Name</h6>
+
+		@if (cat.Children.Any())
+		{
+			foreach (var child in cat.Children)
+			{
+			<li>
+				<a class="dropdown-item" href="#" onclick="selectCategory(@child.Id, '@child.Name')">@child.Name</a>
+					@if (child.Children.Any())
+					{
+					<ul>
+							@foreach (var subChild in child.Children)
+							{
+							<li>
+								<a class="dropdown-item" href="#" onclick="selectCategory(@subChild.Id, '@subChild.Name')">@subChild.Name</a>
+							</li>
+							}
+					</ul>
+					}
+			</li>
+			}
+		}
+			</li>
+}

@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:converters="clr-namespace:SUPERMARKETS.Maui.Converters"
+             xmlns:cached="clr-namespace:FFImageLoading.Maui;assembly=FFImageLoading.Maui"
+             x:Class="SUPERMARKETS.Maui.Pages.FavoritesPage"
+             Title="Omiljeni proizvodi"
+             BackgroundColor="{DynamicResource AppBackground}">
+    <ContentPage.Resources>
+        <converters:SellerLogoConverter x:Key="SellerLogoConverter"/>
+        <converters:PhotoUrlConverter x:Key="PhotoUrlConverter"/>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="*,Auto">
+        <RefreshView Grid.Row="0" x:Name="RefreshView" Refreshing="OnRefreshing">
+            <CollectionView x:Name="FavCollection">
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical" Span="2"/>
+                </CollectionView.ItemsLayout>
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center"
+                                         Spacing="12" Padding="32">
+                        <Label Text="🧡" FontSize="48" HorizontalOptions="Center"/>
+                        <Label Text="Nemaš omiljenih proizvoda"
+                               FontSize="16" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextPrimary}"
+                               HorizontalOptions="Center"/>
+                        <Label Text="Klikni srce na proizvodu da ga dodaš ovdje"
+                               FontSize="13"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center" HorizontalTextAlignment="Center"/>
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border BackgroundColor="{DynamicResource AppSurface}"
+                                StrokeShape="RoundRectangle 12"
+                                Stroke="{DynamicResource AppBorder}"
+                                StrokeThickness="1"
+                                Margin="4" Padding="8">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer CommandParameter="{Binding .}"
+                                                      Tapped="OnProductCardTapped"/>
+                            </Border.GestureRecognizers>
+                            <Grid RowDefinitions="110,40,28,76,Auto">
+
+                                <!-- Slika + heart -->
+                                <Grid Grid.Row="0">
+                                    <cached:CachedImage Aspect="AspectFit" HeightRequest="110"
+                                                        LoadingPlaceholder="placeholder.png"
+                                                        ErrorPlaceholder="placeholder.png"
+                                                        CacheDuration="7"
+                                                        InputTransparent="True"
+                                                        Source="{Binding Id, Converter={StaticResource PhotoUrlConverter}}"/>
+
+                                    <!-- Heart label -->
+                                    <Label Text="{Binding FavoriteIcon}"
+                                           FontSize="22"
+                                           HorizontalOptions="End"
+                                           VerticalOptions="Start"
+                                           Margin="4,4,4,0">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer CommandParameter="{Binding .}"
+                                                                  Tapped="OnFavoriteTapped"/>
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                </Grid>
+
+                                <!-- Naziv -->
+                                <Label Grid.Row="1" Text="{Binding Name}"
+                                       FontSize="11"
+                                       TextColor="{DynamicResource AppTextPrimary}"
+                                       MaxLines="2" LineBreakMode="TailTruncation"
+                                       Margin="0,4,0,0"/>
+
+                                <!-- Cijena po kg/l -->
+                                <HorizontalStackLayout Grid.Row="2" Spacing="4" Margin="0,3,0,0">
+                                    <Border BackgroundColor="{DynamicResource AppBackground}"
+                                            StrokeShape="RoundRectangle 5"
+                                            Padding="5,3"
+                                            IsVisible="{Binding PricePerUnit, Converter={StaticResource StringNotEmptyConverter}}">
+                                        <Label Text="{Binding PricePerUnit}"
+                                               FontSize="11" FontAttributes="Bold"
+                                               TextColor="{DynamicResource AppTextSecondary}"/>
+                                    </Border>
+                                </HorizontalStackLayout>
+
+                                <!-- Cijene po prodavnicama -->
+                                <Grid Grid.Row="3" RowDefinitions="Auto,Auto,Auto" RowSpacing="2" Margin="0,3,0,0">
+                                    <Grid Grid.Row="0" ColumnDefinitions="22,Auto,*,Auto" ColumnSpacing="4"
+                                          IsVisible="{Binding HasPrice1}">
+                                        <Image Grid.Column="0" WidthRequest="22" HeightRequest="22" Aspect="AspectFit"
+                                               Source="{Binding Price1.SellerId, Converter={StaticResource SellerLogoConverter}}"/>
+                                        <Label Grid.Column="1"
+                                               Text="{Binding Price1.Price, StringFormat='{0:F2} €'}"
+                                               FontSize="12" FontAttributes="Bold"
+                                               TextColor="#E63946" VerticalOptions="Center"/>
+                                        <Label Grid.Column="3"
+                                               Text="{Binding Price1.RegularPrice, StringFormat='{0:F2} €'}"
+                                               FontSize="9" TextColor="{DynamicResource AppTextHint}"
+                                               TextDecorations="Strikethrough"
+                                               IsVisible="{Binding Price1HasDiscount}"
+                                               VerticalOptions="Center" HorizontalOptions="End"/>
+                                    </Grid>
+                                    <Grid Grid.Row="1" ColumnDefinitions="22,Auto,*,Auto" ColumnSpacing="4"
+                                          IsVisible="{Binding HasPrice2}">
+                                        <Image Grid.Column="0" WidthRequest="22" HeightRequest="22" Aspect="AspectFit"
+                                               Source="{Binding Price2.SellerId, Converter={StaticResource SellerLogoConverter}}"/>
+                                        <Label Grid.Column="1"
+                                               Text="{Binding Price2.Price, StringFormat='{0:F2} €'}"
+                                               FontSize="12" FontAttributes="Bold"
+                                               TextColor="#E63946" VerticalOptions="Center"/>
+                                        <Label Grid.Column="3"
+                                               Text="{Binding Price2.RegularPrice, StringFormat='{0:F2} €'}"
+                                               FontSize="9" TextColor="{DynamicResource AppTextHint}"
+                                               TextDecorations="Strikethrough"
+                                               IsVisible="{Binding Price2HasDiscount}"
+                                               VerticalOptions="Center" HorizontalOptions="End"/>
+                                    </Grid>
+                                    <Grid Grid.Row="2" ColumnDefinitions="22,Auto,*,Auto" ColumnSpacing="4"
+                                          IsVisible="{Binding HasPrice3}">
+                                        <Image Grid.Column="0" WidthRequest="22" HeightRequest="22" Aspect="AspectFit"
+                                               Source="{Binding Price3.SellerId, Converter={StaticResource SellerLogoConverter}}"/>
+                                        <Label Grid.Column="1"
+                                               Text="{Binding Price3.Price, StringFormat='{0:F2} €'}"
+                                               FontSize="12" FontAttributes="Bold"
+                                               TextColor="#E63946" VerticalOptions="Center"/>
+                                        <Label Grid.Column="3"
+                                               Text="{Binding Price3.RegularPrice, StringFormat='{0:F2} €'}"
+                                               FontSize="9" TextColor="{DynamicResource AppTextHint}"
+                                               TextDecorations="Strikethrough"
+                                               IsVisible="{Binding Price3HasDiscount}"
+                                               VerticalOptions="Center" HorizontalOptions="End"/>
+                                    </Grid>
+                                </Grid>
+
+                                <!-- Dodaj u korpu + familija -->
+                                <Grid Grid.Row="4" RowDefinitions="32,Auto" RowSpacing="4" Margin="0,4,0,0">
+                                    <Grid Grid.Row="0" ColumnDefinitions="32,*,32">
+                                        <Button Grid.Column="0" Text="-"
+                                                FontSize="16" FontAttributes="Bold"
+                                                BackgroundColor="{DynamicResource AppBorder}"
+                                                TextColor="{DynamicResource AppTextPrimary}"
+                                                CornerRadius="8" Padding="0"
+                                                CommandParameter="{Binding .}"
+                                                Clicked="OnRemoveOneClicked"/>
+                                        <Label Grid.Column="1" Text="{Binding CartQuantityDisplay}"
+                                               FontSize="14" FontAttributes="Bold"
+                                               HorizontalOptions="Center" VerticalOptions="Center"
+                                               TextColor="{DynamicResource AppTextPrimary}"/>
+                                        <Button Grid.Column="2" Text="+"
+                                                FontSize="16" FontAttributes="Bold"
+                                                BackgroundColor="#E63946" TextColor="White"
+                                                CornerRadius="8" Padding="0"
+                                                CommandParameter="{Binding .}"
+                                                Clicked="OnAddToCartClicked"/>
+                                    </Grid>
+                                    <Button Grid.Row="1"
+                                            Text="👨‍👩‍👧  + familija"
+                                            FontSize="11"
+                                            BackgroundColor="Transparent"
+                                            TextColor="{DynamicResource AppTextSecondary}"
+                                            BorderColor="{DynamicResource AppBorder}"
+                                            BorderWidth="1"
+                                            CornerRadius="8"
+                                            HeightRequest="28"
+                                            Padding="0"
+                                            CommandParameter="{Binding .}"
+                                            Clicked="OnAddToFamilyCartClicked"/>
+                                </Grid>
+
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+
+        <ActivityIndicator Grid.Row="1" x:Name="LoadingIndicator"
+                           IsVisible="False" IsRunning="False"
+                           Color="#E63946" HeightRequest="40"/>
+    </Grid>
+</ContentPage>

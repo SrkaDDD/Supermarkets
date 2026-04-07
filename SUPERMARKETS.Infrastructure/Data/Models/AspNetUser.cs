@@ -43,6 +43,10 @@ public partial class AspNetUser
 
     public string? Address { get; set; }
 
+    public string? PostalCode { get; set; }
+
+    public DateOnly? DateOfBirth { get; set; }
+
     public bool? Status { get; set; }
 
     public virtual ICollection<AspNetUserClaim> AspNetUserClaims { get; set; } = new List<AspNetUserClaim>();

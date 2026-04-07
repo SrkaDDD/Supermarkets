@@ -33,6 +33,8 @@ public partial class ProductSellerPriceHistory
 
     public bool? IsActive { get; set; }
 
+    public int? StoreId { get; set; }
+
     public virtual Product Product { get; set; } = null!;
 
     public virtual Seller Seller { get; set; } = null!;

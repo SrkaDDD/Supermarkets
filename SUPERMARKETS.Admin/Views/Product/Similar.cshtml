@@ -1,0 +1,247 @@
+﻿@{
+	ViewData["Title"] = "Slični proizvodi";
+	Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+	string noImageBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/wcAAwAB/edutb8AAAAASUVORK5CYII=";
+	byte[] noImageBytes = Convert.FromBase64String(noImageBase64);
+	string photo = Convert.ToBase64String(noImageBytes);
+	int totalPages = Model.TotalPages;
+	int currentPage = Model.CurrentPage;
+	List<SimilarProduct> prds = (List<SimilarProduct>)ViewBag.SimilarProducts;
+}
+
+@model SUPERMARKETS.Admin.Models.ViewModels.ImportProductNamesViewModel
+
+<body>
+	<h2>Upari slične proizvode</h2>
+	<div id="selectedProduct2" class="alert alert-info d-none align-content-center align-items-center align-self-center justify-content-center text-center">
+		<p id="selectedProductId2"></p>
+		<h4 id="selectedProductName2"></h4>
+		<img id="selectedProductImage2" src="" alt="Product Image" class="img-thumbnail" width="100">
+		<p id="selectedProductDescription2"></p>
+	</div>
+
+	<div class="mt-3">
+		<input type="text" id="searchInput2" class="form-control" placeholder="Potraži slične proizvode...">
+		<div id="searchResults2"></div>
+	</div>
+
+
+	<div class="input-group mb-3 mt-2">
+		<span class="input-group-text bg-secondary text-white">🔍 Pretraži bazu proizvoda</span>
+		<input type="text" id="manualSearchInput2" class="form-control"
+			   placeholder="Upiši naziv npr. Dove sapun..." autocomplete="off">
+		<button class="btn btn-outline-secondary" type="button" id="manualSearchClear2">✕</button>
+	</div>
+	<div id="manualSearchResults2" class="mb-3"></div>
+
+	<table class="table table-striped">
+		<thead>
+			<tr>
+				<th>Naziv</th>
+				<th>Fotografija</th>
+				<th>Opis</th>
+				<th>Broj sličnih</th>
+				<th>Akcije</th>
+			</tr>
+		</thead>
+		<tbody>
+			@foreach (var product in Model.Products)
+			{
+
+				<tr>
+					<td>@product.Name</td>
+					<td><img src="@product.Picture" width="120" /></td>
+					<td>@product.Opis</td>
+					<td>@prds.Where(t => t.SimilarProductId == product.Id || t.ProductId == product.Id).ToList().Count</td>
+					<td>
+						<button class="btn btn-primary btn-sm find-similar2" data-name="@product.Name" data-image="@product.Picture" data-description="@product.Opis" data-id="@product.Id">Pronađi sličan</button>
+					</td>
+				</tr>
+			}
+		</tbody>
+	</table>
+</body>
+<!-- Pagination Controls -->
+<nav>
+	<ul class="pagination">
+		@if (currentPage > 1)
+		{
+			<li class="page-item">
+				<a class="page-link" href="@Url.Action("Similar", new { page = 1 })">Početna</a>
+			</li>
+		}
+
+		@if (currentPage > 3)
+		{
+			<li class="page-item">
+				<span class="page-link">...</span>
+			</li>
+		}
+
+		@for (int i = Math.Max(1, currentPage - 2); i <= Math.Min(totalPages, currentPage + 2); i++)
+		{
+			<li class="page-item @(i == currentPage ? "active" : "")">
+				<a class="page-link" href="@Url.Action("Similar", new { page = i })">@i</a>
+			</li>
+		}
+
+		@if (currentPage < totalPages - 2)
+		{
+			<li class="page-item">
+				<span class="page-link">...</span>
+			</li>
+		}
+
+		@if (currentPage < totalPages)
+		{
+			<li class="page-item">
+				<a class="page-link" href="@Url.Action("Similar", new { page = totalPages })">Poslednja</a>
+			</li>
+		}
+	</ul>
+</nav>
+
+@* <style>
+	#selectedProduct2 {
+		position: sticky;
+		top: 80px; /* Adjust for navbar height */
+		z-index: 1050; /* Higher than most content but below modals */
+		background-color: #0d6efd1a; /* Same as .alert-info background to prevent blending */
+		border: 1px solid #b6d4fe;
+		padding: 10px;
+		box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+		border-radius: 0.5rem;
+	}
+</style> *@
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+		$(document).on('click', '.find-similar2', function () {
+		let name = $(this).data('name');
+		let image = $(this).data('image');
+		let description = $(this).data('description');
+		let id = $(this).data('id');
+
+		$('#selectedProduct2').removeClass('d-none').addClass('visible');
+		$('#selectedProductName2').text(name);
+		$('#selectedProductImage2').attr('src', image);
+		$('#selectedProductDescription2').text(description);
+		$('#selectedProductId2').text(id);
+
+		$('#searchInput2').val(name)[0].dispatchEvent(new Event('input', { bubbles: true }));
+	});
+
+	// Optional: Hide the sticky header when scrolling up past a certain point
+	let lastScrollTop = 0;
+	$(window).scroll(function() {
+		let st = $(this).scrollTop();
+		if (st > lastScrollTop) {
+			// Scrolling down
+			$('#selectedProduct2').addClass('visible');
+		} else {
+			// Scrolling up
+			if (st < 100) { // Adjust this value as needed
+				$('#selectedProduct2').removeClass('visible');
+			}
+		}
+		lastScrollTop = st;
+	});
+
+	// Normalizacija dijakritičkih znakova
+	function normalizeDiacritics(str) {
+		var map = {
+			'č':'c','ć':'c','š':'s','ž':'z','đ':'d',
+			'Č':'c','Ć':'c','Š':'s','Ž':'z','Đ':'d'
+		};
+		return str.replace(/[čćšžđČĆŠŽĐ]/g, function(m) { return map[m] || m; });
+	}
+
+	// Ručna pretraga baze proizvoda
+	let manualDebounce2;
+	$('#manualSearchInput2').on('input', function () {
+		clearTimeout(manualDebounce2);
+		let query = normalizeDiacritics($(this).val());
+		if (query.length > 2) {
+			manualDebounce2 = setTimeout(() => {
+				$.ajax({
+					url: '/Product/SearchSimilarProducts2',
+					type: 'GET',
+					data: { name: query },
+					success: function (data) {
+						$('#manualSearchResults2').html(data);
+					},
+					error: function () {
+						$('#manualSearchResults2').html('<p class="text-danger">Greška kod učitavanja rezultata.</p>');
+					}
+				});
+			}, 300);
+		} else {
+			$('#manualSearchResults2').html('');
+		}
+	});
+
+	$('#manualSearchClear2').on('click', function () {
+		$('#manualSearchInput2').val('');
+		$('#manualSearchResults2').html('');
+	});
+
+	let debounceTimer2;
+
+	$('#searchInput2').on('input', function () {
+		console.log('Binding input event', $(this).val()); // ✅ Log here
+
+		clearTimeout(debounceTimer2);
+		let query = normalizeDiacritics($(this).val());
+
+		debounceTimer2 = setTimeout(() => {
+			if (query.length > 2) {
+				$.ajax({
+					url: '/Product/SearchSimilarProducts2',
+					type: 'GET',
+					data: { name: query },
+					success: function (data) {
+						$('#searchResults2').html(data);
+					},
+					error: function () {
+						console.error('Neuspješno učitavanje rezultata.');
+						$('#searchResults2').html('<p class="text-danger">Greška kod učitavanja rezultata.</p>');
+					}
+				});
+			} else {
+				$('#searchResults2').html('');
+			}
+		}, 300);
+	});
+</script>
+<script>
+	function setInputAndTrigger(inputId, value) {
+		const input = document.getElementById(inputId);
+		input.value = value;
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+</script>
+
+@if (ViewBag.ScrollToProductId != null && ViewBag.ScrollToProductId > 0)
+{
+	<script>
+		$(document).ready(function () {
+			var targetId = @ViewBag.ScrollToProductId;
+			var $btn = $('[data-id="' + targetId + '"]');
+			if ($btn.length) {
+				// Skroluj do dugmeta
+				$('html, body').animate({
+					scrollTop: $btn.offset().top - 120
+				}, 600, function () {
+					// Nakon skrolovanja, klikni "Pronađi sličan"
+					$btn.addClass('btn-success').removeClass('btn-primary');
+					$btn[0].click();
+				});
+			}
+		});
+	</script>
+}
+
+
+

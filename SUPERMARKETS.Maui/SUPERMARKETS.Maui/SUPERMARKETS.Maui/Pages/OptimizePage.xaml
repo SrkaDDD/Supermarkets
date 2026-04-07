@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:SUPERMARKETS.Maui.Controls"
+             x:Class="SUPERMARKETS.Maui.Pages.OptimizePage"
+             Title="Optimizacija cijena"
+             BackgroundColor="{DynamicResource AppBackground}">
+
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView Grid.Row="0">
+        <VerticalStackLayout Padding="16" Spacing="16">
+
+            <!-- Tab switcher: Moja lista / Familija -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                <Border x:Name="TabMyBorder" Grid.Column="0"
+                        BackgroundColor="#E63946"
+                        StrokeShape="RoundRectangle 8" Padding="0,8">
+                    <Label Text="🛒  Moja lista" FontSize="13" FontAttributes="Bold"
+                           TextColor="White" HorizontalOptions="Center">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnMyTabTapped"/>
+                        </Label.GestureRecognizers>
+                    </Label>
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnMyTabTapped"/>
+                    </Border.GestureRecognizers>
+                </Border>
+                <Border x:Name="TabFamilyBorder" Grid.Column="1"
+                        BackgroundColor="{DynamicResource AppBorder}"
+                        StrokeShape="RoundRectangle 8" Padding="0,8">
+                    <Label Text="👨‍👩‍👧  Familija" FontSize="13" FontAttributes="Bold"
+                           TextColor="{DynamicResource AppTextSecondary}"
+                           HorizontalOptions="Center">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnFamilyTabTapped"/>
+                        </Label.GestureRecognizers>
+                    </Label>
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnFamilyTabTapped"/>
+                    </Border.GestureRecognizers>
+                </Border>
+            </Grid>
+
+            <!-- Rasporedi po osobama (samo family mode) -->
+            <Border x:Name="AssignPanel" IsVisible="False"
+                    BackgroundColor="{DynamicResource AppSurface}"
+                    Padding="16,12" StrokeShape="RoundRectangle 10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                        <Label Text="Rasporedi po osobama" FontSize="14" FontAttributes="Bold"
+                               TextColor="{DynamicResource AppTextPrimary}"/>
+                        <Label Text="Svako ide u svoju prodavnicu" FontSize="12"
+                               TextColor="{DynamicResource AppTextSecondary}"/>
+                    </VerticalStackLayout>
+                    <Switch x:Name="AssignToggle" Grid.Column="1"
+                            OnColor="#E63946" ThumbColor="White"
+                            VerticalOptions="Center"
+                            Toggled="OnAssignToggleChanged"/>
+                </Grid>
+            </Border>
+
+            <!-- Mode selector -->
+            <Border BackgroundColor="{DynamicResource AppSurface}"
+                    Padding="12" StrokeShape="RoundRectangle 12"
+                    Stroke="{DynamicResource AppBorder}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Prioritet:" FontSize="14"
+                           TextColor="{DynamicResource AppTextSecondary}"/>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button x:Name="BtnCheapest"
+                                Grid.Column="0"
+                                Text="💰 Najjeftinije"
+                                BackgroundColor="#E63946"
+                                TextColor="White"
+                                CornerRadius="8"
+                                Clicked="OnModeChanged"
+                                CommandParameter="cheapest"/>
+                        <Button x:Name="BtnMinStores"
+                                Grid.Column="1"
+                                Text="🏪 Manje radnji"
+                                BackgroundColor="{DynamicResource AppBorder}"
+                                TextColor="{DynamicResource AppTextPrimary}"
+                                CornerRadius="8"
+                                Clicked="OnModeChanged"
+                                CommandParameter="minstores"/>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+
+
+            <Label x:Name="FilterInfoLabel"
+       IsVisible="False"
+       FontSize="11"
+       TextColor="{DynamicResource AppTextHint}"
+       HorizontalOptions="Center"
+       Margin="0,4,0,0"/>
+
+
+
+            <!-- Loading -->
+            <ActivityIndicator x:Name="LoadingIndicator"
+                               IsRunning="False"
+                               IsVisible="False"
+                               Color="#E63946"
+                               HorizontalOptions="Center"/>
+
+            <!-- Uštedina summary -->
+            <Border x:Name="SavingsPanel"
+                    BackgroundColor="#E63946"
+                    Padding="16"
+                    StrokeShape="RoundRectangle 12"
+                    IsVisible="False">
+                <Grid ColumnDefinitions="*,Auto">
+                    <VerticalStackLayout Grid.Column="0" Spacing="4">
+                        <Label Text="Ukupno optimizovano" FontSize="13" TextColor="White" Opacity="0.8"/>
+                        <Label x:Name="TotalOptimizedLabel" FontSize="24" FontAttributes="Bold" TextColor="White"/>
+                    </VerticalStackLayout>
+                    <VerticalStackLayout x:Name="SavingsColumn" Grid.Column="1" HorizontalOptions="End" Spacing="4">
+                        <Label x:Name="SavingsHeaderLabel" Text="Ušteda" FontSize="13" TextColor="White" Opacity="0.8" HorizontalOptions="End"/>
+                        <Label x:Name="SavingsLabel" FontSize="20" FontAttributes="Bold" TextColor="White" HorizontalOptions="End"/>
+                        <Label x:Name="SingleStoreLabel" FontSize="11" TextColor="White" Opacity="0.7" HorizontalOptions="End"/>
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <!-- Rezultati po prodavnicama -->
+            <VerticalStackLayout x:Name="StoresContainer" Spacing="12"/>
+
+        </VerticalStackLayout>
+    </ScrollView>
+        <controls:CustomTabBar Grid.Row="1"/>
+    </Grid>
+
+</ContentPage>

@@ -1,0 +1,471 @@
+﻿@using SUPERMARKETS.Admin.Models
+@model SUPERMARKETS.Admin.Models.ViewModels.ProductListViewModel
+@{
+    ViewData["Title"] = "Index";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+
+
+}
+
+
+<div class="overflow-hidden">
+	<div class="float-start">
+		<h1>
+			Lista proizvoda
+		</h1>
+	</div>
+    <div class="float-end" style="width:70%;">
+
+		<!-- Add this search box -->
+        @* <form asp-action="Index" method="get" class="input-group" >
+            <input type="search" name="search" id="productSearch" class="form-control" placeholder="Pretraži proizvode..."
+                   value="@ViewBag.CurrentSearch">
+            <button class="btn btn-outline-secondary" type="submit">
+                <i class="bi bi-search"></i>
+            </button>
+        </form> *@
+
+        @* <div class="input-group">
+            <input type="search" id="productSearch" class="form-control" placeholder="Pretraži proizvode...">
+            <button class="btn btn-outline-secondary" type="button" onclick="submitSearch()">
+                <i class="bi bi-search"></i>
+            </button>
+        </div> *@
+
+
+        <div class="input-group">
+            <input type="search" id="productSearch" class="form-control" placeholder="Pretraži proizvode..." value="@ViewBag.CurrentSearch">
+            <button class="btn btn-outline-secondary" type="button" onclick="submitSearch()">
+                <i class="bi bi-search"></i>
+            </button>
+        </div>
+	</div>
+
+
+    
+</div>
+
+<div class="d-block">
+
+    @if (TempData["error"] != null)
+    {
+        <div class="row">
+            <div class="col-xs-12">
+                <div class="alert alert-danger alert-dismissible">
+                    <h4><i class="icon fa fa-ban"></i> Neuspješno!</h4>
+                    Neuspješno brisanje!
+                </div>
+            </div>
+        </div>
+    }
+    @if (TempData["success"] != null)
+    {
+        <div class="row">
+            <div class="col-xs-12">
+                <div class="alert alert-success alert-dismissible">
+                    <h4><i class="icon fa fa-ban"></i> Uspješno!</h4>
+                    Uspješno brisanje!
+                </div>
+            </div>
+        </div>
+    }
+    @if (TempData["danger"] != null)
+    {
+        <div class="row">
+            <div class="col-xs-12">
+                <div class="alert alert-danger alert-dismissible">
+                    <h4><i class="icon fa fa-ban"></i> Upozorenje!</h4>
+                    Nije pronađen proizvod!
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="bg-gradient bg-primary rounded-3 shadow">
+                <div class="box-header bg-gradient bg-primary rounded-3 shadow-lg">
+                    <h3 class="box-title text-bg-primary">Lista proizvoda</h3>
+                    
+                    @*dugmici za stranicu*@
+                    <div class="btn-group float-end">
+                        @if (Model.CurrentPage == 1)
+                        {
+                            <button class="btn btn-secondary" type="button" disabled name="refresh12" title="Prva stranica">
+                                <i class="bi bi-chevron-bar-left"></i>
+                            </button>
+                            <button class="btn btn-secondary" type="button" disabled name="refresh22" title="Prethodna stranica">
+                                <i class="bi bi-chevron-left"></i>
+                            </button>
+                        }
+                        else
+                        {
+                            <a class="btn btn-secondary" href="@Url.Action("Index", new { page = 1, id = ViewBag.Id, sort = ViewBag.Sort, brProizvodaPoStranici = ViewBag.BrojProizvodaPoStranici, search = ViewBag.CurrentSearch })" type="button" name="prvaStranica" aria-label="Prva stranica" title="Prva stranica" )>
+                                <i class="bi bi-chevron-bar-left"></i>
+                            </a>
+                            <a class="btn btn-secondary" href="@Url.Action("Index", new { page = Model.CurrentPage - 1, id = ViewBag.Id, sort = ViewBag.Sort, brProizvodaPoStranici = ViewBag.BrojProizvodaPoStranici, search = ViewBag.CurrentSearch })" type="button" name="prethodnaStranica" aria-label="Prethodna stranica" title="Prethodna stranica">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        }
+
+                        <button class="btn btn-secondary" type="button" disabled name="refresh" title="Stranica">@Model.CurrentPage/@Model.TotalPages</button>
+
+                        @if (Model.CurrentPage == Model.TotalPages)
+                        {
+                            <button class="btn btn-secondary" type="button" disabled name="refresh22" title="Sledeća stranica">
+                                <i class="bi bi-chevron-right"></i>
+                            </button>
+                            <button class="btn btn-secondary" type="button" disabled name="refresh12" title="Poslednja stranica">
+                                <i class="bi bi-chevron-bar-right"></i>
+                            </button>
+                        }
+                        else
+                        {
+                            <a class="btn btn-secondary" id="buttnmm" href="@Url.Action("Index", new { page = Model.CurrentPage + 1, id = ViewBag.Id, sort = ViewBag.Sort, brProizvodaPoStranici = ViewBag.BrojProizvodaPoStranici, search = ViewBag.CurrentSearch })" type="button" name="sledecaStranica" aria-label="Sledeća stranica" title="Sledeća stranica" @((Model.CurrentPage == Model.TotalPages) ? "disabled" : "")>
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                            <a class="btn btn-secondary" href="@Url.Action("Index", new { page = Model.TotalPages, id = ViewBag.Id, sort = ViewBag.Sort, brProizvodaPoStranici = ViewBag.BrojProizvodaPoStranici, search = ViewBag.CurrentSearch })" type="button" name="poslednjaStranica" aria-label="Poslednja stranica" title="Poslednja stranica" @((Model.CurrentPage == Model.TotalPages) ? "disabled" : "")>
+                                <i class="bi bi-chevron-bar-right"></i>
+                            </a>
+                        }
+                    </div>
+                </div>
+
+                <div class="box-body">
+                    <table id="productListTable" class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Redni broj</th>
+                                <th>Naziv proizvoda</th>
+                                <th>Fotografija</th>
+                                <th>Status</th>
+                                <th>Prikaži proizvod</th>
+                                <th>Kategorija</th>
+                                <th>Akcija</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var product in Model.Products)
+                            {
+                                string noImageBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/wcAAwAB/edutb8AAAAASUVORK5CYII=";
+                                byte[] noImageBytes = Convert.FromBase64String(noImageBase64);
+                                Product? pr = product as Product; // Safe cast to prevent invalid casting exceptions
+                                string photo = "";
+                                if (pr == null || pr.ProductPhotos == null)
+                                {
+                                    // If Product or ProductPhotos is null, use default image
+                                    photo = noImageBase64;
+                                }
+                                else
+                                {
+                                    byte[]? imageData = pr.ProductPhotos
+                                    .Where(ph => ph.Featured && ph.Data != null) // Ensure Data is not null
+                                    .Select(ph => ph.Data as byte[]) // Safe cast
+                                    .FirstOrDefault();
+
+                                    photo = Convert.ToBase64String(imageData ?? noImageBytes);
+                                }
+                                <tr id="product-@pr.Id">
+									<td>@pr.Id</td>
+									<td>@pr.ProductName.DisplayName</td>
+									<td><img src="data:Image/jpg;base64,@(photo != null ? photo: "")" width="120" /></td>
+									<td>@(pr.Status ? "Prikaži" : "Sakrij")</td>
+									<td>@(pr.Featured ? "Istaknut" : "")</td>
+									<td>@(pr.Category.Name)</td>
+									<td>
+                                        <a asp-controller="Product" asp-action="PriceIndex" asp-route-productId="@pr.Id">
+                                            Pregled cijena
+                                        </a>
+                                        <br />
+                                        <a asp-controller="product" asp-action="InsertPrice" asp-route-productId="@pr.Id">Dodaj cijenu</a>
+										<br />
+
+                                        <a asp-controller="product" asp-action="edit" asp-route-id="@pr.Id">Izmijeni detalje</a>
+										<br />
+                                        <a asp-controller="product" asp-action="delete" asp-route-id="@pr.Id"
+										   onclick="return customConfirm(event, this)">Obriši proizvod</a>
+
+
+
+
+									</td>
+                            </tr>
+
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th>Redni broj</th>
+                                <th>Naziv proizvoda</th>
+                                <th>Fotografija</th>
+                                <th>Status</th>
+                                <th>Prikaži proizvod</th>
+                                <th>Kategorija</th>
+                                <th>Akcija</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+<div class="list-tools-bar justify-content-center" style="justify-items:center; justify-self:center;">
+
+    @*dugmici za stranicu*@
+    <div class="columns btn-group dugmici1">
+        @if (Model.CurrentPage == 1)
+        {
+            <button class="btn btn-secondary" type="button" disabled name="refresh12" aria-label="Refresh" title="Prva stranica">
+                <i class="bi bi-chevron-bar-left"></i>
+            </button>
+            <button class="btn btn-secondary" type="button" disabled name="refresh22" aria-label="Refresh" title="-3">
+                <i class="bi bi-chevron-double-left"></i>
+            </button>
+            <button class="btn btn-secondary" type="button" disabled name="refresh22" aria-label="Refresh" title="Prethodna stranica">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+        }
+        else
+        {
+            <a class="btn btn-secondary" href="@Url.Action("Index", new { page = 1, brProizvodaPoStranici = ViewBag.BrojProizvodaPoStranici, search = ViewBag.CurrentSearch })" type="button" name="prvaStranica" aria-label="Prva stranica" title="Prva stranica" )>
+                <i class="bi bi-chevron-bar-left"></i>
+            </a>
+
+            if (Model.CurrentPage > 3)
+            {
+                <a class="btn btn-secondary" href="@Url.Action("Index", new { page = Model.CurrentPage - 3, brProizvodaPoStranici = ViewBag.BrojProizvodaPoStranici, search = ViewBag.CurrentSearch })" type="button" name="-3" aria-label="-3" title="-3">
+                    <i class="bi bi-chevron-double-left"></i>
+                </a>
+            }
+            else
+            {
+                <button class="btn btn-secondary" type="button" disabled name="refresh22" aria-label="Refresh" title="-3">
+                    <i class="bi bi-chevron-double-left"></i>
+                </button>
+            }
+
+            <a class="btn btn-secondary" href="@Url.Action("Index", new { page = Model.CurrentPage - 1, brProizvodaPoStranici = ViewBag.BrojProizvodaPoStranici, search = ViewBag.CurrentSearch })" type="button" name="prethodnaStranica" aria-label="Prethodna stranica" title="Prethodna stranica">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+        }
+
+        <button class="btn btn-secondary" type="button" disabled name="refresh" aria-label="Refresh" title="Stranica">@Model.CurrentPage/@Model.TotalPages</button>
+
+        @if (Model.CurrentPage == Model.TotalPages)
+        {
+            <button class="btn btn-secondary" type="button" disabled name="refresh22" aria-label="Refresh" title="Sledeća stranica">
+                <i class="bi bi-chevron-right"></i>
+            </button>
+            <button class="btn btn-secondary" type="button" disabled name="refresh22" aria-label="+3" title="+3">
+                <i class="bi bi-chevron-double-right"></i>
+            </button>
+            <button class="btn btn-secondary" type="button" disabled name="refresh12" aria-label="Refresh" title="Poslednja stranica">
+                <i class="bi bi-chevron-bar-right"></i>
+            </button>
+        }
+        else
+        {
+            <a class="btn btn-secondary" id="buttnmm" href="@Url.Action("Index", new { page = Model.CurrentPage + 1, brProizvodaPoStranici = ViewBag.BrojProizvodaPoStranici, search = ViewBag.CurrentSearch })" type="button" name="sledecaStranica" aria-label="Sledeća stranica" title="Sledeća stranica" @((Model.CurrentPage == Model.TotalPages) ? "disabled" : "")>
+                <i class="bi bi-chevron-right"></i>
+            </a>
+            if (Model.CurrentPage <= Model.TotalPages - 3)
+            {
+                <a class="btn btn-secondary" href="@Url.Action("Index", new { page = Model.CurrentPage + 3, brProizvodaPoStranici = ViewBag.BrojProizvodaPoStranici, search = ViewBag.CurrentSearch })" type="button" name="+3" aria-label="+3" title="+3">
+                    <i class="bi bi-chevron-double-right"></i>
+                </a>
+            }
+            else
+            {
+                <button class="btn btn-secondary" type="button" disabled name="refresh22" aria-label="-3" title="-3">
+                    <i class="bi bi-chevron-double-right"></i>
+                </button>
+            }
+            <a class="btn btn-secondary" href="@Url.Action("Index", new { page = Model.TotalPages, brProizvodaPoStranici = ViewBag.BrojProizvodaPoStranici, search = ViewBag.CurrentSearch })" type="button" name="poslkednjaStranica" aria-label="Poslednja stranica" title="Poslednja stranica" @((Model.CurrentPage == Model.TotalPages) ? "disabled" : "")>
+                <i class="bi bi-chevron-bar-right"></i>
+            </a>
+        }
+    </div>
+</div>
+
+<br />
+<br />
+<br />
+
+
+@if (TempData["ProductAdded"] != null && (bool)TempData["ProductAdded"])
+{
+    <div class="modal fade" id="productAddedModal" tabindex="-1" aria-labelledby="productAddedModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="productAddedModalLabel">Proizvod je uspješno dodat!</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+                </div>
+                <div class="modal-body d-flex align-items-center">
+                    <img src="@Url.Action("GetPhoto", "Product", new { id = TempData["PhotoId"] })"
+                         class="img-thumbnail me-3" style="width:100px;" alt="Product Photo" />
+                    <div>
+                        <p><strong>Ime proizvoda:</strong> @TempData["ProductName"]</p>
+                        <p><strong>Proizvođač:</strong> @TempData["Manufacturer"]</p>
+                        @if (TempData["Seller"] != null)
+                        {
+                            <p><strong>Prodavac:</strong> @TempData["Seller"]</p>
+                            <p><strong>Cijena:</strong> @TempData["Price"] €</p>
+                        }
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary" data-bs-dismiss="modal">U redu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function () {
+            var modal = new bootstrap.Modal(document.getElementById('productAddedModal'));
+            modal.show();
+        }
+    </script>
+}
+
+
+
+
+
+<script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/2.2.2/js/dataTables.js"></script>
+<script src="https://cdn.datatables.net/2.2.2/js/dataTables.bootstrap5.js"></script>
+
+
+@* <script>new DataTable('#productListTable');</script>
+ *@
+<script>
+    $('#productListTable').DataTable({
+      'paging'      : false,
+      'lengthChange': false,
+      'searching'   : false,
+      'ordering'    : true,
+      'info'        : false,
+      'autoWidth'   : false
+    })
+</script>
+
+<script>
+        function customConfirm(event, element) {
+        event.preventDefault();
+
+        // Create overlay
+        const overlay = document.createElement('div');
+        overlay.className = 'dialog-overlay';
+
+        // Create dialog
+        const dialog = document.createElement('div');
+        dialog.className = 'confirmation-dialog';
+
+        dialog.innerHTML = `
+            <p>Da li ste sigurni? Ovim brisanjem obrisat ćete i sve fotografije i dosadašnje cijene proizvoda!</p>
+            <div class="confirmation-buttons">
+                <button class="confirm-no" id="confirmNo">Ne</button>
+                <button class="confirm-yes" id="confirmYes">Da</button>
+            </div>
+        `;
+
+        // Add elements to DOM
+        document.body.appendChild(overlay);
+        document.body.appendChild(dialog);
+
+        // Handle button clicks
+        document.getElementById('confirmYes').addEventListener('click', () => {
+            document.body.removeChild(overlay);
+            document.body.removeChild(dialog);
+            window.location.href = element.href;
+        });
+
+        document.getElementById('confirmNo').addEventListener('click', () => {
+            document.body.removeChild(overlay);
+            document.body.removeChild(dialog);
+        });
+
+        // Close when clicking outside dialog
+        overlay.addEventListener('click', () => {
+            document.body.removeChild(overlay);
+            document.body.removeChild(dialog);
+        });
+
+        return false;
+    }
+</script>
+@* <script>
+	$(document).ready(function () {
+	// Search for products
+		$("#productSearch").on("input", function () {
+			let query = $(this).val();
+			debugger;
+			if (query.length > 2) {
+				$.getJSON("/Product/Index", { search: query }, function (data) {
+
+				});
+			}
+		});
+	});
+</script> *@
+
+<script>
+    function submitSearch() {
+        const searchInput = document.getElementById("productSearch").value.trim();
+
+		const url = new URL(window.location.href);
+        url.searchParams.set("search", searchInput);
+		window.location.href = url.toString();
+
+	}
+
+    // Optional: Allow pressing Enter to trigger search
+    document.getElementById("productSearch").addEventListener("keypress", function (e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            submitSearch();
+        }
+    });
+</script>
+
+
+<script>
+    let typingTimer;
+    const typingDelay = 1000; // milliseconds
+
+    const searchInput = document.getElementById("productSearch");
+
+    searchInput.addEventListener("input", function () {
+        clearTimeout(typingTimer);
+        typingTimer = setTimeout(function () {
+            const searchValue = searchInput.value.trim();
+            if (searchValue.length >= 3) {
+                const url = new URL(window.location.href);
+                url.searchParams.set("search", searchValue);
+                window.location.href = url.toString();
+            }
+        }, typingDelay);
+    });
+</script>
+
+<script>
+	document.addEventListener("DOMContentLoaded", function () {
+		var scrollToId = '@ViewBag.ScrollToId';
+		if (scrollToId) {
+			var element = document.getElementById('product-' + scrollToId);
+			if (element) {
+				element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+				element.style.backgroundColor = '#ffff99'; // optional highlight
+			}
+		}
+	});
+</script>

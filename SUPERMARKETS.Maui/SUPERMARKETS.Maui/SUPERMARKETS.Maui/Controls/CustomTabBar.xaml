@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Controls.CustomTabBar">
+
+    <Border BackgroundColor="{DynamicResource AppSurface}"
+            StrokeThickness="0">
+        <Border.StrokeShape>
+            <RoundRectangle CornerRadius="0"/>
+        </Border.StrokeShape>
+
+        <!-- Top border linija -->
+        <Grid RowDefinitions="1,Auto">
+            <BoxView Grid.Row="0" Color="{DynamicResource AppBorder}" HeightRequest="1"/>
+
+            <ScrollView Grid.Row="1"
+                        Orientation="Horizontal"
+                        HorizontalScrollBarVisibility="Never"
+                        VerticalScrollBarVisibility="Never">
+                <HorizontalStackLayout x:Name="TabsLayout"
+                                       Padding="4,0"
+                                       Spacing="0">
+
+                    <!-- Proizvodi -->
+                    <Grid x:Name="TabProizvodi" WidthRequest="80"
+                          RowDefinitions="Auto,Auto" RowSpacing="2"
+                          Padding="0,8">
+                        <Label Grid.Row="0" Text="&#xef97;"
+                               FontFamily="MaterialSymbols" FontSize="24"
+                               x:Name="IcoProizvodi"
+                               TextColor="#E63946"
+                               HorizontalOptions="Center"/>
+                        <Label Grid.Row="1" Text="Proizvodi" FontSize="10"
+                               x:Name="LblProizvodi"
+                               TextColor="#E63946"
+                               HorizontalOptions="Center"/>
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnProizvodiTapped"/>
+                        </Grid.GestureRecognizers>
+                    </Grid>
+
+                    <!-- Lista -->
+                    <Grid x:Name="TabLista" WidthRequest="80"
+                          RowDefinitions="Auto,Auto" RowSpacing="2"
+                          Padding="0,8">
+                        <Label Grid.Row="0" Text="&#xe8cc;"
+                               FontFamily="MaterialSymbols" FontSize="24"
+                               x:Name="IcoLista"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Label Grid.Row="1" Text="Lista" FontSize="10"
+                               x:Name="LblLista"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnListaTapped"/>
+                        </Grid.GestureRecognizers>
+                    </Grid>
+
+                    <!-- Ušteda -->
+                    <Grid x:Name="TabUsteda" WidthRequest="80"
+                          RowDefinitions="Auto,Auto" RowSpacing="2"
+                          Padding="0,8">
+                        <Label Grid.Row="0" Text="&#xe926;"
+                               FontFamily="MaterialSymbols" FontSize="24"
+                               x:Name="IcoUsteda"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Label Grid.Row="1" Text="Ušteda" FontSize="10"
+                               x:Name="LblUsteda"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnUstedaTapped"/>
+                        </Grid.GestureRecognizers>
+                    </Grid>
+
+                    <!-- Skeniraj -->
+                    <Grid x:Name="TabSkeniraj" WidthRequest="80"
+                          RowDefinitions="Auto,Auto" RowSpacing="2"
+                          Padding="0,8">
+                        <Label Grid.Row="0" Text="&#xf206;"
+                               FontFamily="MaterialSymbols" FontSize="24"
+                               x:Name="IcoSkeniraj"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Label Grid.Row="1" Text="Skeniraj" FontSize="10"
+                               x:Name="LblSkeniraj"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnSkenirajTapped"/>
+                        </Grid.GestureRecognizers>
+                    </Grid>
+
+                    <!-- Omiljeni -->
+                    <Grid x:Name="TabOmiljeni" WidthRequest="80"
+                          RowDefinitions="Auto,Auto" RowSpacing="2"
+                          Padding="0,8"
+                          IsVisible="False">
+                        <Label Grid.Row="0" Text="&#xe87d;"
+                               FontFamily="MaterialSymbols" FontSize="24"
+                               x:Name="IcoOmiljeni"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Label Grid.Row="1" Text="Omiljeni" FontSize="10"
+                               x:Name="LblOmiljeni"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnOmiljeniTapped"/>
+                        </Grid.GestureRecognizers>
+                    </Grid>
+
+                    <!-- Frižider -->
+                    <Grid x:Name="TabFrizider" WidthRequest="80"
+                          RowDefinitions="Auto,Auto" RowSpacing="2"
+                          Padding="0,8"
+                          IsVisible="False">
+                        <Label Grid.Row="0" Text="&#xeb47;"
+                               FontFamily="MaterialSymbols" FontSize="24"
+                               x:Name="IcoFrizider"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Label Grid.Row="1" Text="Frižider" FontSize="10"
+                               x:Name="LblFrizider"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnFriziderTapped"/>
+                        </Grid.GestureRecognizers>
+                    </Grid>
+
+                    <!-- Kuvar -->
+                    <Grid x:Name="TabKuvar" WidthRequest="80"
+                          RowDefinitions="Auto,Auto" RowSpacing="2"
+                          Padding="0,8"
+                          IsVisible="False">
+                        <Label Grid.Row="0" Text="&#xf357;"
+                               FontFamily="MaterialSymbols" FontSize="24"
+                               x:Name="IcoKuvar"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Label Grid.Row="1" Text="Kuvar" FontSize="10"
+                               x:Name="LblKuvar"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnKuvarTapped"/>
+                        </Grid.GestureRecognizers>
+                    </Grid>
+
+                    <!-- Podešavanja -->
+                    <Grid x:Name="TabPodesavanja" WidthRequest="80"
+                          RowDefinitions="Auto,Auto" RowSpacing="2"
+                          Padding="0,8">
+                        <Label Grid.Row="0" Text="&#xe8b8;"
+                               FontFamily="MaterialSymbols" FontSize="24"
+                               x:Name="IcoPodesavanja"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Label Grid.Row="1" Text="Podešavanja" FontSize="10"
+                               x:Name="LblPodesavanja"
+                               TextColor="{DynamicResource AppTextHint}"
+                               HorizontalOptions="Center"/>
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnPodesavanjaTapped"/>
+                        </Grid.GestureRecognizers>
+                    </Grid>
+
+                </HorizontalStackLayout>
+            </ScrollView>
+        </Grid>
+    </Border>
+
+</ContentView>

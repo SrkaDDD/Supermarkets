@@ -1,0 +1,209 @@
+@model SUPERMARKETS.Web.Models.Dto.ProductDetailDto
+@{
+    Layout = "_ConsumerLayout";
+    ViewData["Title"] = Model.DisplayName;
+    ViewData["ActiveNav"] = "shop";
+}
+
+<div class="container-xl py-4" style="max-width:800px;margin:0 auto">
+
+    <!-- Back link -->
+    <a onclick="history.back()" class="text-muted small d-inline-flex align-items-center gap-1 mb-3"
+       style="cursor:pointer;text-decoration:none">
+        ← Nazad
+    </a>
+
+    <div class="row g-4">
+        <!-- Photo -->
+        <div class="col-md-4 text-center">
+            <img src="@Model.FeaturedPhotoUrl" alt="@Model.DisplayName"
+                 class="product-detail-img"
+                 onerror="this.src='/images/noimage.png'" />
+        </div>
+
+        <!-- Info -->
+        <div class="col-md-8">
+            @if (Model.HasDiscount)
+            {
+                var best = Model.Prices.FirstOrDefault(p => p.HasDiscount);
+                <span class="discount-badge" style="position:static;display:inline-block;margin-bottom:8px">
+                    -@best?.DiscountPercent?.ToString("0")%
+                </span>
+            }
+
+            <h1 class="fw-800 mb-1" style="font-size:clamp(1.2rem,3vw,1.6rem)">@Model.DisplayName</h1>
+
+            @if (!string.IsNullOrEmpty(Model.Category))
+            {
+                <div class="text-muted small mb-1">📂 @Model.Category</div>
+            }
+            @if (!string.IsNullOrEmpty(Model.Manufacturer))
+            {
+                <div class="text-muted small mb-2">🏭 @Model.Manufacturer</div>
+            }
+            @if (Model.Weight.HasValue)
+            {
+                <div class="text-muted small mb-2">⚖️ @Model.Weight @Model.WeightType</div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.Description))
+            {
+                <p class="small mb-3" style="color:var(--text-secondary)">@Model.Description</p>
+            }
+
+            <!-- Lowest price highlight -->
+            @if (Model.LowestPrice.HasValue)
+            {
+                <div class="mb-3">
+                    <span class="fw-800 text-primary-red" style="font-size:1.6rem">
+                        @Model.LowestPrice.Value.ToString("0.00") €
+                    </span>
+                    <span class="text-muted small ms-1">najniža cijena</span>
+                </div>
+            }
+
+            <!-- Add to list / fridge -->
+            <div class="d-flex gap-2 flex-wrap mb-4">
+                <div class="d-flex align-items-center gap-1">
+                    <button class="qty-btn qty-minus"
+                            onclick="changeQty(@Model.Id, -1, this)">−</button>
+                    <span class="qty-display" id="qty-@Model.Id" style="min-width:28px;text-align:center">0</span>
+                    <button class="qty-btn qty-plus"
+                            onclick="changeQty(@Model.Id, 1, this); showToast('Dodano ✓')">+</button>
+                </div>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <button class="btn consumer-btn-outline" style="width:auto;padding:8px 14px;font-size:0.85rem"
+                            onclick="addToFamilyCart(@Model.Id, '@Html.Raw(Model.DisplayName?.Replace("'","\\'")??"")'); showToast('Dodano u porodičnu korpu ✓')">
+                        👨‍👩‍👧 + familija
+                    </button>
+                    <button class="btn consumer-btn-outline" style="width:auto;padding:8px 14px;font-size:0.85rem"
+                            onclick="addToFridge(@Model.Id, '@Html.Raw(Model.DisplayName?.Replace("'","\\'")??"")') ">
+                        🧊 + frižider
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Similar.Any())
+    {
+        <!-- Similar products -->
+        <div class="consumer-form-card mt-3">
+            <h6 class="fw-700 mb-3">🔁 Slični proizvodi</h6>
+            <div class="d-flex gap-3 overflow-auto pb-2" style="scrollbar-width:none">
+                @foreach (var sp in Model.Similar)
+                {
+                    <a asp-controller="Shop" asp-action="Product" asp-route-id="@sp.Id"
+                       class="text-decoration-none flex-shrink-0"
+                       style="width:130px">
+                        <div class="product-card h-100 p-2" style="border-radius:10px">
+                            @if (sp.HasDiscount)
+                            {
+                                <span class="discount-badge" style="font-size:0.65rem;padding:2px 6px">
+                                    -@sp.DiscountPercent?.ToString("0")%
+                                </span>
+                            }
+                            <img src="@sp.PhotoUrl" alt="@sp.DisplayName"
+                                 class="w-100 mb-1" style="height:80px;object-fit:contain"
+                                 onerror="this.src='/images/noimage.png'" loading="lazy"/>
+                            <div style="font-size:0.78rem;color:var(--text-primary);line-height:1.3;
+                                        display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+                                @sp.DisplayName
+                            </div>
+                            <div class="d-flex align-items-baseline gap-1 mt-1">
+                                @if (sp.Price.HasValue)
+                                {
+                                    <span class="fw-700 text-primary-red" style="font-size:0.88rem">
+                                        @sp.Price.Value.ToString("0.00") €
+                                    </span>
+                                }
+                                @if (sp.HasDiscount)
+                                {
+                                    <span class="text-muted" style="font-size:0.72rem;text-decoration:line-through">
+                                        @sp.RegularPrice!.Value.ToString("0.00") €
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    </a>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- Seller prices -->
+    <div class="consumer-form-card mt-3">
+        <h6 class="fw-700 mb-3">💰 Cijene po prodavnicama</h6>
+        @if (!Model.Prices.Any())
+        {
+            <div class="text-muted small">Nema podataka o cijenama</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm mb-0" style="font-size:0.9rem">
+                    <thead>
+                        <tr class="text-muted" style="font-size:0.78rem">
+                            <th>Prodavnica</th>
+                            <th class="text-end">Cijena</th>
+                            <th class="text-end d-none d-md-table-cell">Redovna</th>
+                            <th class="text-end d-none d-md-table-cell">Popust</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var sp in Model.Prices.OrderBy(p => p.Price))
+                        {
+                            <tr class="@(sp == Model.Prices.OrderBy(p => p.Price).First() ? "table-success" : "")">
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img src="/images/sellers/@(sp.SellerId).svg"
+                                             style="width:28px;height:20px;object-fit:contain"
+                                             alt="@sp.SellerName"
+                                             onerror="this.style.display='none'" />
+                                        <span>@sp.SellerName</span>
+                                        @if (sp == Model.Prices.OrderBy(p => p.Price).First())
+                                        {
+                                            <span class="badge" style="background:rgba(25,135,84,0.15);color:#0f5132;font-size:0.65rem">
+                                                najjeftinija
+                                            </span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="text-end fw-700 text-primary-red">@sp.Price.ToString("0.00") €</td>
+                                <td class="text-end text-muted d-none d-md-table-cell">
+                                    @if (sp.RegularPrice.HasValue && sp.RegularPrice > sp.Price)
+                                    {
+                                        <span style="text-decoration:line-through">@sp.RegularPrice.Value.ToString("0.00") €</span>
+                                    }
+                                </td>
+                                <td class="text-end d-none d-md-table-cell">
+                                    @if (sp.HasDiscount)
+                                    {
+                                        <span class="badge" style="background:rgba(230,57,70,0.15);color:var(--primary)">
+                                            -@sp.DiscountPercent?.ToString("0")%
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+async function addToFridge(productId, name) {
+    const resp = await fetch('/Fridge/Add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `productId=${productId}&quantity=1`
+    });
+    if (resp.ok) showToast(`${name} dodano u frižider ✓`);
+    else showToast('Greška', 'error');
+}
+</script>
+}

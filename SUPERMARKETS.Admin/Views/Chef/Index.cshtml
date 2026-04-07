@@ -1,0 +1,280 @@
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Lični kuvar";
+    int points = ViewBag.Points ?? 0;
+    bool canGenerate = ViewBag.CanGenerate ?? false;
+}
+
+<div class="container-xl py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <div class="section-title">👨‍🍳 Lični kuvar</div>
+            <div class="section-subtitle">AI recepti iz tvog frižidera</div>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <a asp-action="Saved" class="btn consumer-btn-outline" style="width:auto;padding:7px 12px;font-size:0.82rem">
+                📋 Sačuvani
+            </a>
+            <div class="consumer-points-btn">⭐ @points</div>
+        </div>
+    </div>
+
+    <!-- Chef chat area -->
+    <div id="chefChat" style="max-width:700px;margin:0 auto">
+
+        <!-- Step 1: Meal type -->
+        <div id="stepMeal" class="consumer-form-card mb-3">
+            <h6 class="fw-700 mb-3">Koji obrok planiraš?</h6>
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var (emoji, label, value) in new[] {
+                    ("☀️", "Doručak", "breakfast"),
+                    ("🍽️", "Ručak", "lunch"),
+                    ("🌙", "Večera", "dinner"),
+                    ("🍰", "Dezert", "dessert"),
+                    ("🥗", "Salata", "salad"),
+                    ("🍲", "Čorba", "soup"),
+                    ("🥪", "Predjelo", "starter"),
+                    ("🍞", "Hljeb", "bread"),
+                    ("🍿", "Grickalica", "snack")
+                })
+                {
+                    <button class="filter-chip" onclick="selectMealType('@value', this)">
+                        @emoji @label
+                    </button>
+                }
+            </div>
+        </div>
+
+        <!-- Step 2: Cuisine (hidden initially) -->
+        <div id="stepCuisine" class="consumer-form-card mb-3" style="display:none">
+            <h6 class="fw-700 mb-3">Kakva kuhinja?</h6>
+            <div id="cuisineChips" class="d-flex flex-wrap gap-2">
+                <div class="skeleton" style="height:38px;width:120px;border-radius:20px"></div>
+                <div class="skeleton" style="height:38px;width:100px;border-radius:20px"></div>
+                <div class="skeleton" style="height:38px;width:140px;border-radius:20px"></div>
+            </div>
+        </div>
+
+        <!-- Step 3: Suggestions (hidden initially) -->
+        <div id="stepSuggestions" class="consumer-form-card mb-3" style="display:none">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-700 mb-0">Izaberi jelo</h6>
+                <button class="btn btn-sm text-muted" onclick="goBack('cuisine')" style="font-size:0.8rem">
+                    ← Nazad
+                </button>
+            </div>
+            <div id="suggestionsList">
+                <div class="skeleton mb-2" style="height:60px;border-radius:12px"></div>
+                <div class="skeleton mb-2" style="height:60px;border-radius:12px"></div>
+                <div class="skeleton mb-2" style="height:60px;border-radius:12px"></div>
+            </div>
+        </div>
+
+        <!-- Recipe display -->
+        <div id="recipeArea" style="display:none">
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+<script>
+let _mealType = null, _cuisine = null, _rerollCount = 0;
+const MEAL_COSTS = { breakfast: 2, lunch: 3, dinner: 3, dessert: 1, salad: 1, soup: 1, starter: 1, bread: 1, snack: 1 };
+let _currentPoints = @points;
+
+// ─── Step 1: Meal type ─────────────────────────────────────────────────────────
+async function selectMealType(mealType, btn) {
+    document.querySelectorAll('#stepMeal .filter-chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    _mealType = mealType;
+    _rerollCount = 0;
+    await loadCuisines();
+}
+
+async function loadCuisines() {
+    document.getElementById('stepCuisine').style.display = '';
+    document.getElementById('stepSuggestions').style.display = 'none';
+    document.getElementById('recipeArea').style.display = 'none';
+
+    const resp = await fetch('/Chef/Cuisines', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mealType: _mealType })
+    });
+    const cuisines = await resp.json();
+
+    const container = document.getElementById('cuisineChips');
+    container.innerHTML = '';
+
+    // Add "Bilo koja" option
+    const anyBtn = document.createElement('button');
+    anyBtn.className = 'filter-chip';
+    anyBtn.textContent = '🌍 Bilo koja';
+    anyBtn.onclick = () => selectCuisine(null, anyBtn);
+    container.appendChild(anyBtn);
+
+    cuisines.forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = 'filter-chip';
+        btn.textContent = c.label;
+        btn.onclick = () => selectCuisine(c.id, btn);
+        container.appendChild(btn);
+    });
+}
+
+// ─── Step 2: Cuisine ──────────────────────────────────────────────────────────
+async function selectCuisine(cuisineId, btn) {
+    document.querySelectorAll('#cuisineChips .filter-chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    _cuisine = cuisineId;
+    await loadSuggestions();
+}
+
+async function loadSuggestions() {
+    document.getElementById('stepSuggestions').style.display = '';
+    document.getElementById('recipeArea').style.display = 'none';
+
+    const resp = await fetch('/Chef/Suggest', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mealType: _mealType, cuisine: _cuisine })
+    });
+    const suggestions = await resp.json();
+
+    const container = document.getElementById('suggestionsList');
+    container.innerHTML = '';
+
+    if (!suggestions.length) {
+        container.innerHTML = '<div class="text-muted text-center py-3">Nema prijedloga za frižider</div>';
+        return;
+    }
+
+    suggestions.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'recipe-card';
+        card.innerHTML = `
+            <div class="fw-700">${s.name}</div>
+            <div class="text-muted small mt-1">${s.description || ''}</div>
+            ${s.missingIngredients?.length ? `<div class="mt-1 text-danger small">Nedostaje: ${s.missingIngredients.join(', ')}</div>` : ''}
+        `;
+        card.onclick = () => generateRecipe(s.name);
+        container.appendChild(card);
+    });
+}
+
+// ─── Step 3: Generate ─────────────────────────────────────────────────────────
+async function generateRecipe(suggestion) {
+    const cost = _rerollCount === 0 ? (MEAL_COSTS[_mealType] || 3) : (_rerollCount === 1 ? 2 : _rerollCount === 2 ? 1 : 0);
+
+    if (cost > 0 && cost > _currentPoints) {
+        showToast(`Nema dovoljno poena (trebaš ${cost} ⭐)`, 'error');
+        return;
+    }
+
+    const area = document.getElementById('recipeArea');
+    area.style.display = '';
+    area.innerHTML = `<div class="consumer-form-card"><div class="text-center py-3"><div class="spinner-border text-danger"></div><div class="mt-2 small">Generišem recept…</div></div></div>`;
+    document.getElementById('stepSuggestions').style.display = 'none';
+
+    const resp = await fetch('/Chef/Generate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mealType: _mealType, suggestion, cuisine: _cuisine })
+    });
+
+    if (!resp.ok) { showToast('Greška pri generisanju', 'error'); return; }
+    const recipeText = await resp.text();
+    _currentPoints -= cost;
+    _rerollCount++;
+
+    renderRecipe(recipeText, suggestion, cost);
+}
+
+function renderRecipe(text, suggestion, cost) {
+    const area = document.getElementById('recipeArea');
+    const formatted = text.replace(/\n/g, '<br>');
+    area.innerHTML = `
+        <div class="consumer-form-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <h5 class="fw-700 mb-0">${suggestion}</h5>
+                <div class="consumer-points-btn">⭐ ${_currentPoints}</div>
+            </div>
+            <div class="recipe-body mb-3" style="font-size:0.9rem;line-height:1.7">${formatted}</div>
+            <div class="d-flex gap-2 flex-wrap">
+                <button class="btn consumer-btn-primary" style="width:auto;padding:8px 16px"
+                        onclick="saveRecipe(${JSON.stringify(text)}, ${JSON.stringify(suggestion)})">
+                    💾 Sačuvaj
+                </button>
+                <button class="btn consumer-btn-outline" style="width:auto;padding:8px 16px"
+                        onclick="shareRecipe(${JSON.stringify(suggestion)}, ${JSON.stringify(text)})">
+                    📤 Podijeli
+                </button>
+                <button class="btn consumer-btn-outline" style="width:auto;padding:8px 16px"
+                        onclick="reroll()">
+                    🔄 Ponovi (${getNextCost()} ⭐)
+                </button>
+                <button class="btn btn-outline-secondary btn-sm" style="padding:8px 14px"
+                        onclick="resetChef()">
+                    Počni ispočetka
+                </button>
+            </div>
+            <!-- Add-on chips -->
+            <div class="mt-3 pt-3 border-top">
+                <div class="small fw-600 text-muted mb-2">Dodaj uz obrok (1 ⭐ svaki):</div>
+                <div class="d-flex flex-wrap gap-2">
+                    ${[['🍲','Čorba','soup'],['🥗','Salata','salad'],['🥪','Predjelo','starter'],['🍞','Hljeb','bread'],['🍰','Dezert','dessert'],['🍿','Grickalica','snack']]
+                      .map(([e,l,v]) => `<button class="filter-chip" onclick="addOn('${v}','${e} ${l}',this)">${e} ${l}</button>`)
+                      .join('')}
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function getNextCost() {
+    return _rerollCount === 1 ? 2 : _rerollCount === 2 ? 1 : 0;
+}
+
+async function reroll() {
+    await loadSuggestions();
+}
+
+function addOn(mealType, label, btn) {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    _mealType = mealType; _cuisine = null; _rerollCount = 0;
+    loadCuisines();
+}
+
+async function saveRecipe(text, suggestion) {
+    const resp = await fetch('/Chef/Save', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recipeJson: text, filter: suggestion })
+    });
+    if (resp.ok) showToast('Recept sačuvan ✓');
+    else showToast('Greška pri čuvanju', 'error');
+}
+
+function shareRecipe(name, text) {
+    if (navigator.share) {
+        navigator.share({ title: name, text: `${name}\n\n${text}` });
+    } else {
+        navigator.clipboard.writeText(`${name}\n\n${text}`);
+        showToast('Recept kopiran u clipboard');
+    }
+}
+
+function goBack(step) {
+    if (step === 'cuisine') {
+        document.getElementById('stepSuggestions').style.display = 'none';
+        document.getElementById('recipeArea').style.display = 'none';
+    }
+}
+
+function resetChef() {
+    _mealType = null; _cuisine = null; _rerollCount = 0;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    document.getElementById('stepCuisine').style.display = 'none';
+    document.getElementById('stepSuggestions').style.display = 'none';
+    document.getElementById('recipeArea').style.display = 'none';
+}
+</script>
+}

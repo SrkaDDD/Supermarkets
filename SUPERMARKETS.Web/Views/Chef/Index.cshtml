@@ -1,0 +1,604 @@
+@{
+    Layout = "_ConsumerLayout";
+    ViewData["ActiveNav"] = "chef";
+    ViewData["Title"] = "Lični kuvar";
+    int points = ViewBag.Points ?? 0;
+}
+
+<style>
+.chef-wrap { max-width: 680px; margin: 0 auto; padding: 0 0 100px; }
+
+/* Header */
+.chef-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 56px;
+    z-index: 10;
+}
+.chef-header-title { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+.chef-header-sub { font-size: 0.7rem; color: var(--text-hint); }
+.chef-badge {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.chef-badge.green { background: #1A4CAF50; border-color: #4CAF50; color: #4CAF50; }
+.chef-badge.red   { background: #1AE63946; border-color: var(--primary); color: var(--primary); }
+
+/* Chat */
+.chef-chat { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+/* AI bubble */
+.chef-ai-row { display: flex; gap: 10px; align-items: flex-start; }
+.chef-ai-icon { font-size: 1.5rem; flex-shrink: 0; margin-top: 2px; }
+.chef-ai-bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px 16px 16px 16px;
+    padding: 12px 14px;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--text-primary);
+    max-width: calc(100% - 44px);
+    white-space: pre-line;
+}
+
+/* User choice */
+.chef-user-row { display: flex; justify-content: flex-end; }
+.chef-user-bubble {
+    background: var(--primary);
+    color: white;
+    border-radius: 16px 4px 16px 16px;
+    padding: 9px 14px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    max-width: 80%;
+}
+
+/* Choice chips */
+.chef-choices { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 4px 44px; }
+.chef-chip {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--text-secondary);
+}
+.chef-chip:hover { border-color: var(--primary); color: var(--primary); }
+.chef-chip.selected { background: #1AE63946; border-color: var(--primary); color: var(--primary); }
+.chef-chip:disabled, .chef-chip[disabled] { opacity: 0.5; pointer-events: none; }
+
+/* Suggestion card */
+.chef-suggestion {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-left: 44px;
+}
+.chef-suggestion:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+.chef-suggestion-name { font-size: 0.9rem; font-weight: 700; color: var(--text-primary); }
+.chef-suggestion-miss { font-size: 0.72rem; color: var(--primary); margin-top: 3px; }
+.chef-suggestion-avail { font-size: 0.72rem; color: #4CAF50; margin-top: 3px; }
+
+/* Recipe */
+.chef-recipe {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    font-size: 0.875rem;
+    line-height: 1.8;
+    white-space: pre-line;
+    color: var(--text-primary);
+    margin-left: 44px;
+}
+.chef-recipe-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 44px; margin-top: 4px; }
+
+/* Loading */
+.chef-loading { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
+.chef-loading-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--primary); opacity: 0.3;
+    animation: chefDot 1.2s infinite;
+}
+.chef-loading-dot:nth-child(2) { animation-delay: 0.2s; }
+.chef-loading-dot:nth-child(3) { animation-delay: 0.4s; }
+@@keyframes chefDot { 0%,60%,100%{opacity:0.3;transform:scale(1)} 30%{opacity:1;transform:scale(1.4)} }
+</style>
+
+<div class="chef-wrap">
+
+    <!-- Header -->
+    <div class="chef-header">
+        <span style="font-size:1.6rem">👨‍🍳</span>
+        <div class="flex-grow-1">
+            <div class="chef-header-title">Lični kuvar</div>
+            <div class="chef-header-sub">AI recepti iz tvog frižidera</div>
+        </div>
+        <span id="fridgeBadge" class="chef-badge" style="cursor:pointer" onclick="showFridgeList()">🧊 …</span>
+        <span id="pointsBadge" class="chef-badge @(points >= 3 ? "green" : "red")" style="cursor:default">🪙 @points</span>
+        <a asp-action="Saved" class="chef-badge" style="text-decoration:none;cursor:pointer">📋</a>
+    </div>
+
+    <!-- Chat container -->
+    <div id="chefChat" class="chef-chat">
+        <!-- Loading indicator -->
+        <div id="initLoading" class="chef-ai-row">
+            <span class="chef-ai-icon">👨‍🍳</span>
+            <div class="chef-loading">
+                <div class="chef-loading-dot"></div>
+                <div class="chef-loading-dot"></div>
+                <div class="chef-loading-dot"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+// ── State ──────────────────────────────────────────────────────────────────────
+let _points = @points;
+let _fridgeCount = 0;
+let _fridgeNames = [];
+let _mealType = null;
+let _cuisine = null;
+let _rerollCount = 0;
+let _servings = 2;
+let _cuisineAvail = [];
+
+const COSTS = { breakfast: 2, lunch: 3, dinner: 3, dessert: 1, salad: 1, soup: 1, starter: 1, bread: 1, snack: 1 };
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', initChef);
+
+async function initChef() {
+    try {
+        // Load fridge count and cuisine availability in parallel
+        const [fridgeResp, availResp] = await Promise.all([
+            fetch('/Fridge/Index').then(() => null).catch(() => null),  // just to warm up
+            fetch('/Chef/Cuisines', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mealType: 'lunch' }) })
+        ]);
+
+        // Get fridge count via search (simple way)
+        const fridgeData = await fetch('/Chef/FridgeCount').then(r => r.json()).catch(() => ({ count: 0 }));
+        _fridgeCount = fridgeData.count || 0;
+        _fridgeNames = fridgeData.names || [];
+        document.getElementById('fridgeBadge').textContent = `🧊 ${_fridgeCount}`;
+
+        _cuisineAvail = await availResp.json().catch(() => []);
+
+        removeEl('initLoading');
+
+        if (_fridgeCount === 0) {
+            addAiMsg('🧊 Frižider ti je prazan!\n\nDodaj namirnice u sekciji Frižider, pa se vrati ovdje za recepte.');
+            return;
+        }
+
+        addAiMsg(`👨‍🍳 Zdravo! Vidim da imaš **${_fridgeCount} namirnica** u frižideru.\n\n🪙 Tvoje stanje: **${_points} poena**\n_(Poene zaradiš uploadom računa)_\n\nOdgovori na par pitanja i ja ću predložiti jela koja možeš napraviti! 🎉`);
+        await delay(300);
+        showMealTypeStep();
+    } catch(e) {
+        removeEl('initLoading');
+        addAiMsg('😕 Greška pri učitavanju. Osvježi stranicu.');
+    }
+}
+
+// ── Step 1: Meal type ──────────────────────────────────────────────────────────
+function showMealTypeStep() {
+    addAiMsg('🍽️ Šta bi danas da skuvaš?');
+    const meals = [
+        ['🌅 Doručak',  'breakfast'],
+        ['☀️ Ručak',    'lunch'],
+        ['🌙 Večera',   'dinner'],
+        ['🍲 Supa',     'soup'],
+        ['🥗 Salata',   'salad'],
+        ['🍰 Desert',   'dessert'],
+        ['🫕 Predjelo', 'starter'],
+        ['🍞 Hljeb',    'bread'],
+        ['🍿 Snack',    'snack'],
+    ];
+    addChips('mealChips', meals, async (key, label) => {
+        _mealType = key;
+        addUserChoice(label);
+        disableGroup('mealChips');
+
+        // Check cost
+        const cost = getCost();
+        if (cost > 0 && cost > _points) {
+            addAiMsg(`😕 Nemaš dovoljno poena.\n\n💰 ${label} košta **${cost} poena**, a imaš **${_points} poena**.\n\n_Uploaduj račun da zaradiš poene! 📄_`);
+            return;
+        }
+
+        await showServingsStep();
+    });
+}
+
+// ── Step 2: Servings ───────────────────────────────────────────────────────────
+function showServingsStep() {
+    addAiMsg('👥 Za koliko osoba pripremaš obrok?');
+    const options = [
+        ['1 osoba',  '1'],
+        ['2 osobe',  '2'],
+        ['3 osobe',  '3'],
+        ['4 osobe',  '4'],
+        ['5 osoba',  '5'],
+        ['6 osoba',  '6'],
+        ['8 osoba',  '8'],
+        ['10 osoba', '10'],
+    ];
+    addChips('servingsChips', options, async (key, label) => {
+        _servings = parseInt(key) || 2;
+        addUserChoice(label);
+        disableGroup('servingsChips');
+        await showCostConfirmStep();
+    });
+}
+
+// ── Step 3: Cost confirm + deduction ──────────────────────────────────────────
+async function showCostConfirmStep() {
+    const cost = getCost();
+    const poenLabel = cost === 1 ? 'poen' : 'poena';
+    const mealLabels = {
+        breakfast: 'Doručak', lunch: 'Ručak', dinner: 'Večera',
+        soup: 'Supa', salad: 'Salata', dessert: 'Desert',
+        starter: 'Predjelo', bread: 'Hljeb', snack: 'Snack'
+    };
+    const label = mealLabels[_mealType] || 'Obrok';
+
+    addAiMsg(`💰 ${label} košta **${cost} ${poenLabel}**.\nTvoje stanje: **${_points} poena**.`);
+    await delay(150);
+
+    addChips('costChips', [
+        [`✅ Da, nastavi (${cost} ${poenLabel})`, 'yes'],
+        ['✕ Odustani', 'no']
+    ], async (key) => {
+        disableGroup('costChips');
+        if (key === 'no') {
+            addUserChoice('Odustani');
+            resetChef();
+            return;
+        }
+        addUserChoice(`Nastavi`);
+
+        const resp = await fetch('/Chef/DeductPoints', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount: cost })
+        });
+        if (!resp.ok) {
+            addAiMsg('😕 Greška pri oduzimanju poena. Pokušaj ponovo ili osvježi stranicu.');
+            return;
+        }
+        _points -= cost;
+        updatePointsBadge();
+        await loadCuisinesForMeal();
+    });
+}
+
+async function loadCuisinesForMeal() {
+    const loadId = addLoading();
+    try {
+        const resp = await fetch('/Chef/Cuisines', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mealType: _mealType })
+        });
+        _cuisineAvail = await resp.json();
+    } catch(e) {}
+    removeEl(loadId);
+    showCuisineStep();
+}
+
+// ── Step 2: Cuisine ────────────────────────────────────────────────────────────
+function showCuisineStep() {
+    addAiMsg('🌍 Koji stil kuhinje te privlači?\n\n🟢 možeš odmah  🟡 fali 1-2  ○ fali dosta');
+    const options = _cuisineAvail.map(c => [`${c.availDot} ${c.label}`, c.cuisineKey]);
+    // Add "Any" option first
+    options.unshift(['🌐 Bilo koja', '']);
+    addChips('cuisineChips', options, async (key, label) => {
+        _cuisine = key || null;
+        addUserChoice(label.replace(/^[🟢🟡○]\s/, ''));
+        disableGroup('cuisineChips');
+        await loadSuggestions();
+    });
+}
+
+// ── Step 3: Suggestions ────────────────────────────────────────────────────────
+async function loadSuggestions() {
+    const loadId = addLoading();
+    let suggestions = [];
+    try {
+        const resp = await fetch('/Chef/Suggest', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mealType: _mealType, cuisine: _cuisine })
+        });
+        suggestions = await resp.json();
+    } catch(e) {}
+    removeEl(loadId);
+    showSuggestions(suggestions);
+}
+
+function showSuggestions(suggestions) {
+    if (!suggestions.length) {
+        addAiMsg('😕 Nema prijedloga za tvoj frižider s ovim kombinacijama.\n\nPokušaj drugu kuhinju ili dodaj više namirnica.');
+        addChips('retryChips', [['↩️ Promijeni kuhinju', 'back']], (key) => {
+            disableGroup('retryChips');
+            showCuisineStep();
+        });
+        return;
+    }
+    addAiMsg(`✨ Evo ${suggestions.length} jela koja mogu da pripremim iz tvog frižidera:`);
+    const chat = document.getElementById('chefChat');
+    const wrap = document.createElement('div');
+    wrap.id = 'suggestionsWrap';
+    wrap.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-left:44px';
+    suggestions.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'chef-suggestion';
+        const missArr = s.missing || [];
+        let statusHtml = '';
+        if (s.available) {
+            card.style.borderColor = '#4CAF50';
+            statusHtml = `<div class="chef-suggestion-avail">✅ Sve namirnice dostupne</div>`;
+        } else if (missArr.length <= 2) {
+            card.style.borderColor = '#FF9800';
+            statusHtml = `<div style="font-size:0.72rem;color:#FF9800;margin-top:3px">🟡 Nedostaje: ${esc(missArr.join(', '))}</div>`;
+        } else {
+            card.style.borderColor = '#ccc';
+            statusHtml = `<div class="chef-suggestion-miss">❌ Nedostaje: ${esc(missArr.join(', '))}</div>`;
+        }
+        card.innerHTML = `<div class="chef-suggestion-name">${esc(s.name||'')}</div>${statusHtml}`;
+        card.addEventListener('click', () => {
+            wrap.querySelectorAll('.chef-suggestion').forEach(c => c.style.pointerEvents = 'none');
+            card.style.borderColor = 'var(--primary)';
+            card.style.background = '#1AE63946';
+            addUserChoice(s.name || '');
+            loadMealFromDb(s.mealId, s.missing || []);
+        });
+        wrap.appendChild(card);
+    });
+    chat.appendChild(wrap);
+    scrollChat();
+}
+
+// ── Step 4: Load meal from DB ───────────────────────────────────────────────────
+async function loadMealFromDb(mealId, missingIngredients) {
+    _rerollCount++;
+    const loadId = addLoading();
+    let meal = null;
+    try {
+        const resp = await fetch(`/Chef/Meal/${mealId}`);
+        if (resp.ok) meal = await resp.json();
+    } catch(e) {}
+    removeEl(loadId);
+
+    if (!meal) {
+        addAiMsg('😕 Greška pri učitavanju recepta. Pokušaj ponovo.');
+        return;
+    }
+
+    showMealRecipe(meal, missingIngredients);
+}
+
+function showMealRecipe(meal, missingIngredients) {
+    const chat = document.getElementById('chefChat');
+
+    // Build ingredients HTML
+    const ingredientsHtml = meal.ingredients.map(ing => {
+        const isMissing = missingIngredients.some(m => m.toLowerCase() === ing.name?.toLowerCase());
+        const color = isMissing ? '#E53935' : '#4CAF50';
+        const icon = isMissing ? '❌' : '✅';
+        const amount = ing.amount % 1 === 0 ? ing.amount : ing.amount.toFixed(1);
+        const optional = ing.isOptional ? ' <span style="color:#999;font-size:0.7rem">(opcionalno)</span>' : '';
+        return `<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #f0f0f0">
+            <span>${icon}</span>
+            <span style="flex:1;font-size:0.85rem;color:${color}">${esc(ing.name||'')}</span>
+            <span style="font-size:0.82rem;color:#666;white-space:nowrap">${amount} ${esc(ing.unit||'')}${optional}</span>
+        </div>`;
+    }).join('');
+
+    // Build steps HTML
+    const stepsHtml = (meal.steps || []).map((step, i) =>
+        `<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #f5f5f5">
+            <span style="background:var(--primary);color:white;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:0.72rem;flex-shrink:0;margin-top:1px">${i+1}</span>
+            <span style="font-size:0.85rem;line-height:1.4">${esc(step)}</span>
+        </div>`
+    ).join('');
+
+    const meta = [
+        meal.cuisineName ? `🌍 ${esc(meal.cuisineName)}` : '',
+        meal.prepTimeMinutes ? `⏱️ ${meal.prepTimeMinutes} min` : '',
+        _servings > 1 ? `👥 ${_servings} osoba` : `👤 1 osoba`
+    ].filter(Boolean).join(' &nbsp;·&nbsp; ');
+
+    const recipeDiv = document.createElement('div');
+    recipeDiv.className = 'chef-recipe';
+    recipeDiv.innerHTML = `
+        ${meta ? `<div style="font-size:0.75rem;color:#888;margin-bottom:8px">${meta}</div>` : ''}
+        ${meal.description ? `<p style="font-size:0.85rem;color:#555;margin-bottom:12px;font-style:italic">${esc(meal.description)}</p>` : ''}
+        <div style="font-weight:700;font-size:0.85rem;margin-bottom:6px">🧺 Namirnice</div>
+        <div style="margin-bottom:14px">${ingredientsHtml}</div>
+        <div style="font-weight:700;font-size:0.85rem;margin-bottom:6px">👨‍🍳 Priprema</div>
+        <div>${stepsHtml}</div>
+    `;
+    chat.appendChild(recipeDiv);
+
+    // Recipe text for save/share — formatted like MAUI BuildShareText
+    const ingLines = meal.ingredients.map(i => `• ${i.name} - ${i.amount} ${i.unit}`).join('\n');
+    const stepLines = (meal.steps||[]).map((s,i) => `${i+1}. ${s}`).join('\n');
+    const recipeText = `🍽 ${meal.name}\n\n🧾 Namirnice:\n${ingLines}\n\n📋 Priprema:\n${stepLines}\n\nNapopustu.me 🛒`;
+    const mealName = meal.name || '';
+
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'chef-recipe-actions';
+
+    const saveBtn = document.createElement('button');
+    saveBtn.className = 'btn consumer-btn-primary';
+    saveBtn.style.cssText = 'width:auto;padding:8px 16px;font-size:0.82rem';
+    saveBtn.textContent = '💾 Sačuvaj';
+    saveBtn.addEventListener('click', async () => {
+        saveBtn.disabled = true;
+        const resp = await fetch('/Chef/Save', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ recipeName: mealName, recipeText })
+        });
+        saveBtn.textContent = resp.ok ? '✅ Sačuvano' : '❌ Greška';
+    });
+
+    const shareBtn = document.createElement('button');
+    shareBtn.className = 'btn consumer-btn-outline';
+    shareBtn.style.cssText = 'width:auto;padding:8px 16px;font-size:0.82rem';
+    shareBtn.textContent = '📤 Podijeli';
+    shareBtn.addEventListener('click', async () => {
+        if (navigator.share) {
+            await navigator.share({ title: mealName, text: recipeText });
+        } else {
+            await navigator.clipboard.writeText(recipeText);
+            showToast('Recept kopiran ✓');
+        }
+    });
+
+    const resetBtn = document.createElement('button');
+    resetBtn.className = 'btn consumer-btn-outline';
+    resetBtn.style.cssText = 'width:auto;padding:8px 16px;font-size:0.82rem';
+    resetBtn.textContent = '🔄 Počni ispočetka';
+    resetBtn.addEventListener('click', () => resetChef());
+
+    actionsDiv.appendChild(saveBtn);
+    actionsDiv.appendChild(shareBtn);
+    actionsDiv.appendChild(resetBtn);
+    chat.appendChild(actionsDiv);
+    scrollChat();
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function getCost() {
+    const base = COSTS[_mealType] ?? 1;
+    if (_rerollCount === 0) return base;
+    if (_rerollCount === 1) return Math.min(base, 2);
+    return 1; // nikad ispod 1 poena
+}
+
+function updatePointsBadge() {
+    const el = document.getElementById('pointsBadge');
+    el.textContent = `🪙 ${_points}`;
+    el.className = 'chef-badge ' + (_points >= 3 ? 'green' : 'red');
+}
+
+let _msgCounter = 0;
+function addAiMsg(text) {
+    const chat = document.getElementById('chefChat');
+    const row = document.createElement('div');
+    row.className = 'chef-ai-row';
+    // Convert **bold** markers
+    const html = esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    row.innerHTML = `<span class="chef-ai-icon">👨‍🍳</span><div class="chef-ai-bubble">${html}</div>`;
+    chat.appendChild(row);
+    scrollChat();
+    return row;
+}
+
+function addUserChoice(text) {
+    const chat = document.getElementById('chefChat');
+    const row = document.createElement('div');
+    row.className = 'chef-user-row';
+    row.innerHTML = `<div class="chef-user-bubble">${esc(text)}</div>`;
+    chat.appendChild(row);
+    scrollChat();
+}
+
+function addChips(groupId, options, onSelect) {
+    const chat = document.getElementById('chefChat');
+    const wrap = document.createElement('div');
+    wrap.id = groupId;
+    wrap.className = 'chef-choices';
+    options.forEach(([label, key]) => {
+        const btn = document.createElement('button');
+        btn.className = 'chef-chip';
+        btn.innerHTML = label;
+        btn.addEventListener('click', () => onSelect(key, label));
+        wrap.appendChild(btn);
+    });
+    chat.appendChild(wrap);
+    scrollChat();
+}
+
+function disableGroup(groupId) {
+    const el = document.getElementById(groupId);
+    if (el) el.querySelectorAll('.chef-chip').forEach(b => b.disabled = true);
+}
+
+let _loadCounter = 0;
+function addLoading() {
+    const id = 'load' + (++_loadCounter);
+    const chat = document.getElementById('chefChat');
+    const row = document.createElement('div');
+    row.id = id;
+    row.className = 'chef-ai-row';
+    row.innerHTML = `<span class="chef-ai-icon">👨‍🍳</span><div class="chef-loading"><div class="chef-loading-dot"></div><div class="chef-loading-dot"></div><div class="chef-loading-dot"></div></div>`;
+    chat.appendChild(row);
+    scrollChat();
+    return id;
+}
+
+function removeEl(id) {
+    document.getElementById(id)?.remove();
+}
+
+function scrollChat() {
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function esc(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+
+function resetChef() {
+    _mealType = null; _cuisine = null; _servings = 2;
+    document.getElementById('chefChat').innerHTML = '';
+    initChef();
+}
+
+function showFridgeList() {
+    const modal = document.getElementById('fridgeModal');
+    const list = document.getElementById('fridgeModalList');
+    if (_fridgeCount === 0) {
+        list.innerHTML = '<p style="color:#999;text-align:center;padding:16px">Frižider ti je prazan.<br>Dodaj namirnice skeniranjem računa.</p>';
+    } else {
+        list.innerHTML = _fridgeNames.map((n, i) =>
+            `<div style="padding:7px 0;border-bottom:1px solid #f0f0f0;font-size:0.875rem">${i+1}. ${esc(n)}</div>`
+        ).join('');
+    }
+    modal.style.display = 'flex';
+}
+</script>
+
+<!-- Fridge modal -->
+<div id="fridgeModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:9999;align-items:flex-end;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+    <div style="background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:540px;max-height:70vh;display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #eee">
+            <span style="font-weight:700;font-size:1rem">🧊 Namirnice u frižideru</span>
+            <button onclick="document.getElementById('fridgeModal').style.display='none'" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:#999;line-height:1">×</button>
+        </div>
+        <div id="fridgeModalList" style="overflow-y:auto;padding:4px 20px 20px"></div>
+    </div>
+</div>
+}

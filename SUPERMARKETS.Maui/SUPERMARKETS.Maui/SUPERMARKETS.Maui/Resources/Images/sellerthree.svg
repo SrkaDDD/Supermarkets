@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="50" fill="#3a3a3a"/>
+  <circle cx="34" cy="32" r="9" fill="#CC3333"/>
+  <circle cx="52" cy="26" r="7" fill="#CC6633"/>
+  <circle cx="42" cy="44" r="6" fill="#66AA33"/>
+  <text x="50" y="75" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="22" fill="#f0e8d0">city</text>
+</svg>

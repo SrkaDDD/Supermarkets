@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.MapPage"
+             Title="Mapa prodavnica"
+             BackgroundColor="#000000">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- Header -->
+        <Border Grid.Row="0"
+                BackgroundColor="#1A1A1A"
+                Padding="16,12">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Button Grid.Column="0"
+                        Text="← Nazad"
+                        FontSize="13"
+                        BackgroundColor="Transparent"
+                        TextColor="#E63946"
+                        Padding="0"
+                        Clicked="OnBackClicked"/>
+                <Label x:Name="MapTitle"
+                       Grid.Column="1"
+                       Text="🗺️ Prodavnice na mapi"
+                       FontSize="15" FontAttributes="Bold"
+                       TextColor="White"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center"/>
+            </Grid>
+        </Border>
+
+        <!-- Mapa -->
+        <WebView x:Name="MapWebView"
+                 Grid.Row="1"/>
+
+        <!-- Nema lokacija -->
+        <VerticalStackLayout x:Name="NoLocationLabel"
+                             Grid.Row="1"
+                             IsVisible="False"
+                             VerticalOptions="Center"
+                             HorizontalOptions="Center"
+                             Spacing="12">
+            <Label Text="📍" FontSize="48" HorizontalOptions="Center"/>
+            <Label Text="Nema dostupnih lokacija"
+                   FontSize="16" FontAttributes="Bold"
+                   TextColor="White"
+                   HorizontalOptions="Center"/>
+            <Label Text="Prodavnice nemaju koordinate u bazi."
+                   FontSize="13"
+                   TextColor="#888888"
+                   HorizontalOptions="Center"/>
+        </VerticalStackLayout>
+
+    </Grid>
+</ContentPage>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SUPERMARKETS.Maui.Pages.EmailSentPage"
+             Title="Potvrdi email"
+             BackgroundColor="{DynamicResource AppBackground}">
+    <VerticalStackLayout Padding="32" Spacing="16" VerticalOptions="Center">
+
+        <Label Text="✉️"
+               FontSize="64"
+               HorizontalOptions="Center"
+               Margin="0,0,0,8"/>
+
+        <Label Text="Provjeri email inbox"
+               FontSize="22"
+               FontAttributes="Bold"
+               TextColor="{DynamicResource AppTextPrimary}"
+               HorizontalOptions="Center"/>
+
+        <Label x:Name="InfoLabel"
+               Text="Poslali smo ti link za potvrdu email adrese. Klikni na link u emailu da aktiviraš nalog."
+               FontSize="15"
+               TextColor="{DynamicResource AppTextSecondary}"
+               HorizontalOptions="Center"
+               HorizontalTextAlignment="Center"
+               Margin="0,0,0,8"/>
+
+        <Label Text="Link važi 24 sata."
+               FontSize="13"
+               TextColor="{DynamicResource AppTextHint}"
+               HorizontalOptions="Center"/>
+
+        <Button Text="Prijavi se"
+                BackgroundColor="#E63946"
+                TextColor="White"
+                CornerRadius="8"
+                HeightRequest="50"
+                Clicked="OnLoginClicked"
+                Margin="0,24,0,0"/>
+
+        <Button x:Name="ResendButton"
+                Text="Pošalji link ponovo"
+                BackgroundColor="Transparent"
+                TextColor="#E63946"
+                Clicked="OnResendClicked"/>
+
+        <Label x:Name="ResendLabel"
+               IsVisible="False"
+               TextColor="Green"
+               HorizontalOptions="Center"/>
+
+    </VerticalStackLayout>
+</ContentPage>

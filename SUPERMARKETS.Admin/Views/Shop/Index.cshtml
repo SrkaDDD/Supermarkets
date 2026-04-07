@@ -1,0 +1,151 @@
+@model SUPERMARKETS.Admin.Models.Dto.ProductListDto
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Pretraga proizvoda";
+    var categories = ViewBag.Categories as List<SUPERMARKETS.Admin.Models.Dto.CategoryDto> ?? new();
+    var q = ViewBag.Q as string;
+    var selectedCat = ViewBag.SelectedCategory as int?;
+    var page = (int)(ViewBag.Page ?? 1);
+    var products = Model?.Items ?? new();
+    var totalPages = Model?.TotalPages ?? 1;
+}
+
+<!-- Filter row (sticky) -->
+<div class="filter-row">
+    <div class="container-xl">
+        <div class="d-flex gap-2 overflow-auto py-1" style="scrollbar-width:none">
+            <a asp-controller="Shop" asp-action="Index"
+               class="category-chip @(selectedCat == null ? "active" : "")">
+                Sve kategorije
+            </a>
+            @foreach (var cat in categories.Where(c => c.ParentId == null).Take(15))
+            {
+                <a asp-controller="Shop" asp-action="Index"
+                   asp-route-categoryId="@cat.Id"
+                   asp-route-q="@q"
+                   class="category-chip @(selectedCat == cat.Id ? "active" : "")">
+                    @cat.Name
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="container-xl py-4">
+    <!-- Header row -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            @if (!string.IsNullOrWhiteSpace(q))
+            {
+                <div class="section-title">Rezultati za „@q"</div>
+            }
+            else if (selectedCat.HasValue)
+            {
+                var catName = categories.FirstOrDefault(c => c.Id == selectedCat)?.Name;
+                <div class="section-title">@catName</div>
+            }
+            else
+            {
+                <div class="section-title">Svi proizvodi</div>
+            }
+            @if (Model != null)
+            {
+                <div class="section-subtitle">@Model.TotalCount.ToString("N0") proizvoda</div>
+            }
+        </div>
+        <a asp-controller="Shop" asp-action="Discounts"
+           class="btn consumer-btn-outline d-none d-md-inline-flex" style="width:auto;padding:7px 14px;font-size:0.85rem">
+            🏷️ Akcije
+        </a>
+    </div>
+
+    <!-- Product grid -->
+    @if (products.Any())
+    {
+        <div class="row g-3" id="productGrid">
+            @foreach (var p in products)
+            {
+                <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+                    <div class="product-card position-relative h-100"
+                         onclick="addToLocalCart({id:@p.Id,name:'@Html.Raw(p.DisplayName?.Replace("'","\\'")??"")'}); showToast('Dodano u listu ✓')"
+                         style="cursor:pointer" title="@p.DisplayName">
+                        @if (p.HasDiscount)
+                        {
+                            <span class="discount-badge">-@p.LowestDiscountPercent?.ToString("0")%</span>
+                        }
+                        <img src="@p.PhotoUrl" class="product-card-img" alt="@p.DisplayName"
+                             onerror="this.src='/img/no-product.png'" loading="lazy" />
+                        <div class="product-card-body">
+                            <div class="product-card-name">@p.DisplayName</div>
+                            @if (p.SellerName != null)
+                            {
+                                <div class="text-muted" style="font-size:0.72rem">@p.SellerName</div>
+                            }
+                            <div class="product-card-price">
+                                @if (p.LowestPrice.HasValue)
+                                {
+                                    @p.LowestPrice.Value.ToString("0.00") <text> €</text>
+                                }
+                                else
+                                {
+                                    <span class="text-muted" style="font-size:0.8rem">Cijena N/A</span>
+                                }
+                                @if (p.RegularPrice.HasValue && p.RegularPrice > p.LowestPrice)
+                                {
+                                    <span class="product-card-old-price ms-1">@p.RegularPrice.Value.ToString("0.00") €</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Pagination -->
+        @if (totalPages > 1)
+        {
+            <nav class="mt-4 d-flex justify-content-center">
+                <ul class="pagination consumer-pagination">
+                    @if (page > 1)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" asp-controller="Shop" asp-action="Index"
+                               asp-route-page="@(page-1)" asp-route-q="@q" asp-route-categoryId="@selectedCat">
+                                ‹
+                            </a>
+                        </li>
+                    }
+                    @for (var i = Math.Max(1, page - 2); i <= Math.Min(totalPages, page + 2); i++)
+                    {
+                        <li class="page-item @(i == page ? "active" : "")">
+                            <a class="page-link" asp-controller="Shop" asp-action="Index"
+                               asp-route-page="@i" asp-route-q="@q" asp-route-categoryId="@selectedCat">
+                                @i
+                            </a>
+                        </li>
+                    }
+                    @if (page < totalPages)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" asp-controller="Shop" asp-action="Index"
+                               asp-route-page="@(page+1)" asp-route-q="@q" asp-route-categoryId="@selectedCat">
+                                ›
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <div style="font-size:3rem">🔍</div>
+            <h5 class="mt-3">Nema rezultata</h5>
+            <p class="text-muted">Pokušaj sa drugačijim pojmom pretrage</p>
+            <a asp-controller="Shop" asp-action="Index" class="btn consumer-btn-primary" style="width:auto;padding:10px 24px">
+                Prikaži sve
+            </a>
+        </div>
+    }
+</div>

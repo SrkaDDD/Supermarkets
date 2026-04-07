@@ -1,0 +1,88 @@
+@model SUPERMARKETS.Admin.Models.Dto.ProductListDto
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Akcije i popusti";
+    var page = (int)(ViewBag.Page ?? 1);
+    var products = Model?.Items ?? new();
+    var totalPages = Model?.TotalPages ?? 1;
+}
+
+<div class="container-xl py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <div class="section-title">🏷️ Akcije i popusti</div>
+            <div class="section-subtitle">@Model?.TotalCount.ToString("N0") proizvoda na akciji</div>
+        </div>
+    </div>
+
+    @if (products.Any())
+    {
+        <div class="row g-3">
+            @foreach (var p in products)
+            {
+                <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+                    <div class="product-card position-relative h-100"
+                         onclick="addToLocalCart({id:@p.Id,name:'@Html.Raw(p.DisplayName?.Replace("'","\\'")??"")'}); showToast('Dodano ✓')"
+                         style="cursor:pointer">
+                        @if (p.HasDiscount)
+                        {
+                            <span class="discount-badge">-@p.LowestDiscountPercent?.ToString("0")%</span>
+                        }
+                        <img src="@p.PhotoUrl" class="product-card-img" alt="@p.DisplayName"
+                             onerror="this.src='/img/no-product.png'" loading="lazy" />
+                        <div class="product-card-body">
+                            <div class="product-card-name">@p.DisplayName</div>
+                            @if (p.SellerName != null)
+                            {
+                                <div class="text-muted" style="font-size:0.72rem">@p.SellerName</div>
+                            }
+                            <div class="product-card-price">
+                                @if (p.LowestPrice.HasValue)
+                                {
+                                    @p.LowestPrice.Value.ToString("0.00") <text> €</text>
+                                }
+                                @if (p.RegularPrice.HasValue && p.RegularPrice > p.LowestPrice)
+                                {
+                                    <span class="product-card-old-price ms-1">@p.RegularPrice.Value.ToString("0.00") €</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <nav class="mt-4 d-flex justify-content-center">
+                <ul class="pagination consumer-pagination">
+                    @if (page > 1)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" asp-controller="Shop" asp-action="Discounts" asp-route-page="@(page-1)">‹</a>
+                        </li>
+                    }
+                    @for (var i = Math.Max(1, page - 2); i <= Math.Min(totalPages, page + 2); i++)
+                    {
+                        <li class="page-item @(i == page ? "active" : "")">
+                            <a class="page-link" asp-controller="Shop" asp-action="Discounts" asp-route-page="@i">@i</a>
+                        </li>
+                    }
+                    @if (page < totalPages)
+                    {
+                        <li class="page-item">
+                            <a class="page-link" asp-controller="Shop" asp-action="Discounts" asp-route-page="@(page+1)">›</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <div style="font-size:3rem">🏷️</div>
+            <h5 class="mt-3">Trenutno nema akcija</h5>
+        </div>
+    }
+</div>

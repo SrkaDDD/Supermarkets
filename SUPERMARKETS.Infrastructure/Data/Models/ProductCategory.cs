@@ -15,6 +15,8 @@ public partial class ProductCategory
 
     public int? ParentId { get; set; }
 
+    public bool IsAgeRestricted { get; set; }
+
     public virtual ICollection<ProductCategory> InverseParent { get; set; } = new List<ProductCategory>();
 
     public virtual ProductCategory? Parent { get; set; }

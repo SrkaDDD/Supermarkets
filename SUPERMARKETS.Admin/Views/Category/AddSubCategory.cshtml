@@ -1,0 +1,41 @@
+@{
+    ViewData["Title"] = "Dodaj podkategoriju";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@model SUPERMARKETS.Admin.Models.ProductCategory
+
+<section class="content-header">
+    <h1>Dodaj podkategoriju</h1>
+</section>
+
+<section class="content">
+    <div class="row">
+        <div class="col-xs-12">
+            <div class="box box-primary">
+                <div class="box-header with-border">
+                    <h3 class="box-title">Informacije o podkategoriji</h3>
+                </div>
+
+                <form method="post" asp-controller="category" asp-action="addsubcategory" asp-route-id="@Model.ParentId">
+                    @Html.AntiForgeryToken()
+                    <div class="box-body">
+                        <div class="form-group">
+                            <label for="name">Naziv</label>
+                            <input type="text" asp-for="Name" class="form-control" required="required">
+                        </div>
+                        <div class="checkbox">
+                            <label>
+                                <input type="checkbox" asp-for="Status"> Aktivna
+                            </label>
+                        </div>
+                    </div>
+                    <div class="box-footer">
+                        <button type="submit" class="btn btn-primary">Sačuvaj</button>
+                        <input type="hidden" asp-for="ParentId" />
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>

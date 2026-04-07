@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="12" fill="#00AADD"/>
+  <rect x="8" y="8" width="84" height="84" rx="8" fill="none" stroke="#EEDD00" stroke-width="2.5"/>
+  <text x="50" y="56" text-anchor="middle" font-family="Arial Black,sans-serif" font-weight="900" font-size="26" fill="#EEDD00">MIX</text>
+  <text x="50" y="76" text-anchor="middle" font-family="Arial Black,sans-serif" font-weight="700" font-size="16" fill="#EEDD00">Markt</text>
+</svg>
